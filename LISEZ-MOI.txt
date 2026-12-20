@@ -1,0 +1,49 @@
+KOMIN MATA STORE – Application (GitHub Pages)
+==============================================
+
+A. UNE SEULE FOIS DANS APPS SCRIPT (si pas déjà fait)
+  1. Remplacez Code.gs par le nouveau (il contient doPost).
+  2. Déployer → Gérer les déploiements → ✏️ Modifier → « Nouvelle version »
+     Exécuter en tant que : Moi · Qui a accès : Tout le monde.
+  3. Copiez le lien « Application Web » qui finit par /exec.
+
+B. METTRE EN LIGNE SUR GITHUB
+  1. github.com → bouton + (en haut à droite) → New repository
+     Nom : kominmata · Public · Create repository.
+  2. Sur la page du dépôt : « uploading an existing file ».
+  3. Décompressez le zip sur votre PC, ouvrez le dossier, sélectionnez TOUT son contenu
+     (index.html, bridge.js, config.js, sw.js, manifest.webmanifest et le dossier icons)
+     et glissez-le dans la page. → Commit changes.
+     ⚠ Glissez le CONTENU, pas le zip : index.html doit être à la racine du dépôt.
+  4. Settings → Pages → Source : « Deploy from a branch » → Branch : main · /(root) → Save.
+  5. Attendez 1 à 2 minutes. Votre app : https://VOTRE-NOM.github.io/kominmata/
+
+  (Optionnel) Avant l'envoi, collez le lien /exec dans config.js (apiUrl) :
+  personne n'aura à le saisir.
+
+C. PREMIÈRE OUVERTURE
+  - Si apiUrl est vide, l'app demande le lien /exec une fois par appareil.
+  - Changer de serveur : ajoutez ?setup=1 à l'adresse.
+  - Admin : Outils → Lien de l'app → collez https://VOTRE-NOM.github.io/kominmata/
+    (les liens des emails ouvriront l'app).
+
+D. INSTALLER COMME UNE APPLICATION
+  - PC (Chrome / Edge) : icône « Installer » dans la barre d'adresse, ou le bouton « Installer l'application ».
+  - Android (Chrome) : bouton « Installer l'application », ou menu ⋮ → « Installer l'application ».
+  - iPhone (Safari) : Partager → « Sur l'écran d'accueil ».
+
+E. MISE À JOUR
+  - Dans le dépôt : Add file → Upload files → glissez le nouvel index.html → Commit.
+    Changez aussi VERSION dans sw.js (crayon ✏️ → modifiez → Commit). En ligne en 1 à 2 minutes.
+  - Les données restent dans votre Google Sheet. Rien n'est stocké sur GitHub.
+  - Le dépôt est public : il contient seulement l'écran de l'app (aucun mot de passe, aucune donnée).
+
+---------------------------------------------------------------
+ENGLISH (short)
+A. Apps Script: replace Code.gs, Deploy → Manage deployments → Edit → New version (Me / Anyone). Copy the /exec link.
+B. GitHub: New repository "kominmata" (Public) → "uploading an existing file" → unzip, drag ALL the folder's contents
+   (index.html at the root) → Commit. Settings → Pages → Deploy from a branch → main / (root) → Save.
+   App: https://YOUR-NAME.github.io/kominmata/ after 1–2 minutes.
+C. First launch asks for the /exec link if config.js is empty. ?setup=1 resets it. Admin: Tools → App link → your GitHub address.
+D. Install: PC Chrome/Edge "Install" icon · Android "Install app" · iPhone Share → Add to Home Screen.
+E. Updates: upload the new index.html, bump VERSION in sw.js, commit. Data stays in your Google Sheet.
