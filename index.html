@@ -330,9 +330,37 @@ const I18N = {
   rd_collect:['COLLECT','ENCAISSER'], rd_nothing:['NOTHING TO COLLECT','RIEN À ENCAISSER'], rd_fee:['+ delivery {0}','+ livraison {0}'], rd_from:['From {0}','De {0}'], rd_accept:['✔ Accept','✔ Accepter'], rd_decline:['✕ Refuse','✕ Refuser'],
   rd_time:['🕒 Change time','🕒 Changer l\'heure'], rd_pick:['📦 I received it','📦 J\'ai reçu'], rd_done_btn:['✅ Delivered','✅ Livraison réussie'], rd_fail:['⛔ Delivery failed','⛔ Échec de livraison'], rd_notAuth:['Wait: not yet authorized by the admin','Attendez : pas encore autorisé par l\'admin'],
   rd_companyMoney:['Product money to give the company','Argent produit à remettre à l\'entreprise'], rd_myFees:['My delivery fees','Mes frais de livraison'], rd_owedFees:['Fees the company owes me','Frais que l\'entreprise me doit'],
-  notifications:['Notifications','Notifications'], nf_unread:['Unread','Non lues'], nf_all:['All','Toutes'], nf_read:['✓ Read','✓ Lu'], nf_none:['No notification','Aucune notification'], nf_noneUnread:['All read 👍','Tout est lu 👍'],
+  notifications:['Notifications','Notifications'],
+  prospects:['Prospects','Prospects'], ptsProspect:['Prospect contacted (1st time)','Prospect contacté (1re fois)'], ptsProspectWin:['Prospect won (became a client)','Prospect gagné (devenu client)'],
+  st_NEW:['NEW','NOUVEAU'], st_CONTACTED:['CONTACTED','CONTACTÉ'], st_INTERESTED:['INTERESTED','INTÉRESSÉ'], st_WON:['WON','GAGNÉ'], st_LOST:['LOST','PERDU'], st_NOT_INTERESTED:['NOT INTERESTED','PAS INTÉRESSÉ'],
+  pr_add:['➕ New prospect','➕ Nouveau prospect'], pr_handle:['Social handle (TikTok, Instagram, Facebook…)','Compte réseau social (TikTok, Instagram, Facebook…)'], pr_channel:['Where did you find them?','Où l\'avez-vous trouvé ?'],
+  pr_next:['Next contact','Prochain contact'], pr_owner:['Marketer','Marketeur'], pr_contacts:['Contacts','Contacts'], pr_last:['Last contact','Dernier contact'],
+  pr_t_today:['To contact today','À contacter aujourd\'hui'], pr_t_open:['In progress','En cours'], pr_t_won:['Won','Gagnés'], pr_t_closed:['Lost / not interested','Perdus / pas intéressés'], pr_t_all:['All','Tous'],
+  pr_contacted:['📞 Contacted','📞 Contacté'], pr_interested:['🔥 Interested','🔥 Intéressé'], pr_win:['💰 Won: record the sale','💰 Gagné : enregistrer la vente'], pr_lost:['✕ Lost / not interested','✕ Perdu / pas intéressé'], pr_reopen:['↺ Reopen','↺ Rouvrir'],
+  pr_what:['What happened?','Que s\'est-il passé ?'], pr_reason:['Why? (required)','Pourquoi ? (obligatoire)'], pr_closeAs:['Close as','Clôturer comme'],
+  pr_kToday:['To contact today','À contacter aujourd\'hui'], pr_kOpen:['Prospects in progress','Prospects en cours'], pr_kWon:['Won this month','Gagnés ce mois'], pr_kRate:['Conversion','Conversion'],
+  pr_saleFor:['Sale for prospect {0}: when you save, they become YOUR client and the sale counts for you.','Vente pour le prospect {0} : à l\'enregistrement, il devient VOTRE client et la vente compte pour vous.'],
+  pr_wonMsg:['🎉 Prospect won! {0} is now your client.','🎉 Prospect gagné ! {0} est maintenant votre client.'], pr_none:['No prospect here. Add the people you talk to on WhatsApp, TikTok, Instagram…','Aucun prospect ici. Ajoutez les personnes avec qui vous parlez sur WhatsApp, TikTok, Instagram…'],
+  pr_team:['Prospecting by marketer (this month)','Prospection par marketeur (ce mois)'], pr_added:['Added','Ajoutés'], pr_amount:['Won amount','Montant gagné'], pr_search:['Search name, phone, handle…','Rechercher nom, téléphone, compte…'],
+  nt_PROSPECT_GIVEN:['🎯 New prospect for you','🎯 Nouveau prospect pour vous'],
+  ERR_PROSPECT_IS_CLIENT:['Already a client: {0}. Use the client\'s page instead.','Déjà client : {0}. Utilisez la fiche client.'], ERR_PROSPECT_EXISTS:['Already a prospect of {0}.','Déjà un prospect de {0}.'],
+  ERR_PROSPECT_CONTACT:['Add a phone number or a social handle.','Ajoutez un numéro ou un compte réseau social.'], ERR_WIN_BY_SALE:['A prospect is won by recording a sale.','Un prospect est gagné en enregistrant une vente.'], ERR_NAME:['Name is required','Le nom est obligatoire'],
+  ERR_RIDER_ACTIVE:['A rider is handling this delivery: the rider closes it (or reassign it).','Un livreur gère cette livraison : c\'est lui qui la clôture (ou réassignez-la).'],
+  td_title:['Your work today','Votre travail aujourd\'hui'], td_feedback:['Feedback calls (after a sale)','Appels satisfaction (après vente)'], td_winback:['Reactivation: clients going quiet','Réactivation : clients qui s\'éloignent'],
+  td_reconnect:['Reconnect lost clients','Reconquête clients perdus'], td_prospects:['Prospects to contact','Prospects à contacter'], td_invoices:['Invoices to send','Factures à envoyer'], td_custom:['Other calls','Autres appels'],
+  td_empty:['Nothing due right now 👍 Use the time to find new prospects.','Rien à faire pour l\'instant 👍 Profitez-en pour trouver de nouveaux prospects.'], td_go:['Go','Y aller'],
+  fu_rules:['Who calls which client','Qui appelle quel client'],
+  fu_r1:['Client of an active agent → that agent (feedback, reactivation, reconnect).','Client d\'un agent actif → cet agent (satisfaction, réactivation, reconquête).'],
+  fu_r2:['Client of a marketer (incl. won prospects) → that marketer.','Client d\'un marketeur (y compris prospects gagnés) → ce marketeur.'],
+  fu_r3:['Everyone else (shop, admin, staff, imported clients, inactive or suspended agents) → marketing, shared by workload. A client always stays with the same marketer.','Tous les autres (boutique, admin, staff, clients importés, agents inactifs ou suspendus) → marketing, partagé selon la charge. Un client reste toujours avec le même marketeur.'],
+  fu_r4:['Admin checks, can hand any call to someone else (it stays there) or do it himself.','L\'admin contrôle, peut donner n\'importe quel appel à quelqu\'un (il y reste) ou le faire lui-même.'],
+  fu_distribute:['⚖️ Distribute now','⚖️ Distribuer maintenant'], fu_distributed:['{0} new · {1} moved · {2} rebalanced','{0} nouveaux · {1} déplacés · {2} rééquilibrés'],
+  dl_coord:['The rider closes the delivery. You coordinate: assign or reassign.','Le livreur clôture la livraison. Vous coordonnez : assigner ou réassigner.'], dl_byHand:['Close by hand','Clôturer à la main'], dl_byHandWhy:['Why are you closing it yourself? (picked up at the shop, delivered before the app…)','Pourquoi la clôturer vous-même ? (retirée à la boutique, livrée avant l\'app…)'], nf_unread:['Unread','Non lues'], nf_all:['All','Toutes'], nf_read:['✓ Read','✓ Lu'], nf_none:['No notification','Aucune notification'], nf_noneUnread:['All read 👍','Tout est lu 👍'],
   nf_new:['{0} new notification(s)','{0} nouvelle(s) notification(s)'], nf_seeAll:['See all →','Tout voir →'], nf_today:['Today','Aujourd\'hui'], nf_yesterday:['Yesterday','Hier'], nf_older:['Older','Plus ancien'],
   nf_f_all:['Everything','Tout'], nf_f_delivery:['Deliveries','Livraisons'], nf_f_money:['Money','Argent'], nf_f_stock:['Stock','Stock'], nf_f_other:['Other','Autres'],
+  fu_board:['Who calls whom','Qui appelle qui'], fu_late:['Late (3+ days)','En retard (3j+)'], fu_fromMk:['Given by the system','Distribués par le système'], fu_adminQueue:['Admin queue (no marketer)','File admin (aucun marketeur)'],
+  fr_OWN:['Own client','Son propre client'], fr_MARKETING:['Marketing (automatic)','Marketing (automatique)'], fr_MANUAL:['Given by admin','Attribué par l\'admin'], fr_ADMIN:['Waiting: no marketer','En attente : aucun marketeur'],
+  fu_rule:['Rule: agents call only their own clients. Everything else (shop, admin, staff, imported clients, clients of an inactive agent) goes to marketing automatically, shared evenly, same marketer for the same client. You can hand any call to someone else with Edit.','Règle : les agents appellent seulement leurs propres clients. Tout le reste (boutique, admin, staff, clients importés, clients d\'un agent inactif) va automatiquement au marketing, partagé équitablement, même marketeur pour le même client. Vous pouvez donner un appel à quelqu\'un d\'autre avec Modifier.'],
   ev_ACCEPTED:['Rider {0} has accepted the delivery for {1}.','Le livreur {0} a accepté la livraison pour {1}.'],
   ev_PICKED:['{0} has confirmed receipt of the product for delivery to {1}.','{0} a confirmé avoir reçu le produit à livrer à {1}.'],
   ev_DELIVERED:['Delivery successful! {0} has successfully delivered the order to {1}.','Livraison réussie ! {0} a bien livré la commande à {1}.'],
@@ -411,7 +439,10 @@ function pillCls(code) {
   if (['CONFIRMED', 'ACCEPTED', 'VERIFIED', 'AUTHORIZED', 'COMPLETE', 'RECEIVED', 'APPROVED', 'UPFRONT', 'PREPAID'].indexOf(code) >= 0) return 'p-ok';
   if (['OFFERED', 'COD', 'COLLECT'].indexOf(code) >= 0) return 'p-warn';
   if (['PICKED', 'RIDER'].indexOf(code) >= 0) return 'p-blue';
-  if (['RETURNING'].indexOf(code) >= 0) return 'p-warn';
+  if (['RETURNING', 'INTERESTED'].indexOf(code) >= 0) return 'p-warn';
+  if (['WON'].indexOf(code) >= 0) return 'p-ok';
+  if (['CONTACTED'].indexOf(code) >= 0) return 'p-blue';
+  if (['LOST', 'NOT_INTERESTED'].indexOf(code) >= 0) return 'p-bad';
   if (['DECLINED'].indexOf(code) >= 0) return 'p-bad';
   if (['DISCREPANCY', 'REJECTED', 'OVERDUE', 'DISPUTED', 'SUSPENDED', 'REVERSED'].indexOf(code) >= 0) return 'p-bad';
   if (['AWAITING', 'REQUESTED', 'AWAITING_VERIFICATION', 'PENDING', 'HELD', 'SUBMITTED', 'AWAITING_REMITTANCE', 'AWAITING_CONFIRMATION', 'PENDING_AUTH', 'ORDERED', 'PARTIAL', 'INACTIVE', 'AGENT'].indexOf(code) >= 0) return 'p-warn';
@@ -515,7 +546,7 @@ function pinModal(forced) {
 const NAV = [
   ['', [['home', '🏠'], ['notifications', '🔔'], ['agenda', '📅'], ['decide', '🧭'], ['mystock', '📦'], ['money', '💵']]],
   ['g_sales', [['sell', '🛒'], ['deliveries', '🚚'], ['sales', '🧾'], ['invoices', '📤'], ['debts', '💰']]],
-  ['g_clients', [['clients', '👥'], ['followup', '📞'], ['marketing', '📣']]],
+  ['g_clients', [['clients', '👥'], ['followup', '📞'], ['prospects', '🎯'], ['marketing', '📣']]],
   ['g_store', [['stock', '📦'], ['pricing', '🏷️'], ['expenses', '💸']]],
   ['g_agents', [['agents', '🧑‍💼'], ['riders', '🛵'], ['finance', '🏦']]],
   ['g_finance', [['dashboard', '📈'], ['reports', '📊']]],
@@ -595,7 +626,7 @@ function deliveriesBlock(limit) {
     const items = S.d.lines.filter(l => l.invoiceId === i.id).map(l => l.productName + ' x' + l.qty).join(', ');
     return '<tr><td class="b click" data-act="inv" data-id="' + esc(i.id) + '">' + esc(i.id) + '</td><td>' + fd(i.date) + '<div class="sub">' + daysBetween(i.date, today()) + ' j</div></td><td class="b">' + esc(i.clientName) + '<div class="sub">' + esc(items) + '</div></td><td>' + esc(i.address) + ' <a class="wa" target="_blank" href="https://www.google.com/maps/search/' + encodeURIComponent(i.address) + '">📍</a>' + (i.deliveryNote ? '<div class="sub warn">' + esc(i.deliveryNote) + '</div>' : '') + '</td>' +
       '<td>' + wa(i.phone, tpl('waDelivery', { name: i.clientName, invoice: i.id, items: items, address: i.address, balance: money(i.balance) }), 'WhatsApp') + telLink(i.phone) + telLink(i.phone2) + '</td><td class="num ' + (i.balance > 0 ? 'bad b' : '') + '">' + money(i.balance) + '</td><td class="mut">' + esc(i.sellerName) + '</td><td>' + pill(i.deliveryStatus) + '</td>' +
-      '<td class="row">' + (i.riderName ? '<span class="pill p-blue">🛵 ' + esc(i.riderName) + (i.scheduledAt ? ' · ' + esc(timeOf(i.scheduledAt)) : '') + '</span>' : '') + '<button class="btn sm" data-act="assign" data-id="' + esc(i.id) + '">🛵 ' + (i.riderName ? T('reassign') : T('assignRider')) + '</button><button class="btn sm" data-act="dlv" data-s="ON THE WAY" data-id="' + esc(i.id) + '">→</button><button class="btn sm acc" data-act="dlv" data-s="DELIVERED" data-id="' + esc(i.id) + '">' + T('markDelivered') + '</button><button class="btn sm bad" data-act="dlvFail" data-id="' + esc(i.id) + '">' + T('markFailed') + '</button></td></tr>';
+      '<td class="row">' + (i.riderName ? '<span class="pill p-blue">🛵 ' + esc(i.riderName) + (i.scheduledAt ? ' · ' + esc(timeOf(i.scheduledAt)) : '') + '</span>' : '') + '<button class="btn sm" data-act="assign" data-id="' + esc(i.id) + '">🛵 ' + (i.riderName ? T('reassign') : T('assignRider')) + '</button>' + (i.riderName ? '<span class="sub">' + T('dl_coord') + '</span>' : '<button class="btn sm" data-act="dlvHand" data-id="' + esc(i.id) + '">' + T('dl_byHand') + '</button>') + '</td></tr>';
   }));
 }
 function telLink(ph) { const p = phoneIntl(ph); return p ? ' <a class="wa" style="color:var(--blue)" href="tel:+' + p + '">📞</a>' : ''; }
@@ -655,7 +686,7 @@ function homeMarketing() {
   const d = S.d, t = today(), m0 = t.slice(0, 8) + '01';
   const seg = k => d.clients.filter(c => c.segment === k).length;
   const calls = d.followups.filter(f => (f.status === 'TO DO' || f.status === 'NO ANSWER') && String(f.due).slice(0, 10) <= t).length;
-  let h = '<div class="grid g4" style="margin-bottom:16px">' + kpi(T('newClientsMonth'), d.clients.filter(c => c.first && c.first >= m0).length, d.settings.goalClientsMonth ? T('goal') + ': ' + d.settings.goalClientsMonth : '') +
+  let h = todayWork() + '<div class="grid g4" style="margin-bottom:16px">' + kpi(T('newClientsMonth'), d.clients.filter(c => c.first && c.first >= m0).length, d.settings.goalClientsMonth ? T('goal') + ': ' + d.settings.goalClientsMonth : '') +
     kpi(T('atRisk'), seg('AT RISK'), '', 'warn') + kpi(T('lost'), seg('LOST'), '', 'bad') + kpi(T('callsDue'), calls, T('testimonials') + ': ' + d.followups.filter(f => f.testimonial === 'Received').length) + '</div>';
   const risk = d.clients.filter(c => c.segment === 'AT RISK').sort((a, b) => b.spent - a.spent).slice(0, 10);
   h += card('🎯 ' + T('winback'), table([T('client'), T('lastBuy'), T('days'), '>' + T('spent'), ''], risk.map(c => '<tr class="click" data-act="client" data-id="' + c.id + '"><td>' + esc(c.name) + '</td><td>' + fd(c.last) + '</td><td>' + c.days + '</td><td class="num">' + money(c.spent) + '</td><td>' + wa(c.phone, tpl('waWinback', { name: c.name }), T('remind')) + '</td></tr>')));
@@ -701,6 +732,7 @@ PAGE.sell = function () {
 };
 AFTER.sell = function () {
   drawItems(); $('#sl_client').addEventListener('input', clientPicked);
+  if (S.prSale) { $('#sl_client').value = S.prSale.name; $('#sl_phone').value = S.prSale.phone || ''; $('#sl_cinfo').innerHTML = '<div class="alert a-ok" style="margin:6px 0 0">🎯 ' + esc(T('pr_saleFor', S.prSale.name)) + ' <button class="btn sm" data-act="prSaleX">✕</button></div>'; }
   S.dupClientId = '';
   ['sl_client', 'sl_phone'].forEach(id => $('#' + id).addEventListener('change', dupCheck));
   const modes = () => { const agentSrc = sellSrc() === 'AGENT'; const m = agentSrc ? ['SELF', 'RIDER'] : ['RIDER', 'LATER'].concat(isAdmin() ? ['PICKUP'] : []); const cur = val('sl_dmode'); $('#sl_dmode').innerHTML = opts(m.map(v => ({ v: v, l: v === 'PICKUP' ? T('dm_PICKUP') : T('dm_' + v) })), m.indexOf(cur) >= 0 ? cur : m[0]); };
@@ -903,29 +935,49 @@ PAGE.followup = function () {
   else if (f.tab === 'next') list = all.filter(x => x.status === 'TO DO' && String(x.due).slice(0, 10) > t && String(x.due).slice(0, 10) <= addDays(t, 7));
   else if (f.tab === 'open') list = all.filter(open);
   else list = all.filter(x => x.status === 'DONE' || x.status === 'SKIP');
+  if (isAdmin() && f.who) list = list.filter(x => (f.who === '_none' ? !x.assignedTo : x.assignedTo === f.who));
   list = list.slice().sort((a, b) => a.due < b.due ? -1 : 1);
-  const kp = '<div class="grid g4" style="margin-bottom:16px">' + kpi(T('toCallNow'), all.filter(x => open(x) && String(x.due).slice(0, 10) <= t).length, '', 'bad') + kpi(T('next7'), all.filter(x => x.status === 'TO DO' && String(x.due).slice(0, 10) > t && String(x.due).slice(0, 10) <= addDays(t, 7)).length) +
+  const kp = (isAdmin() ? fuTeamBoard(all, t, weekStart) : '') + '<div class="grid g4" style="margin-bottom:16px">' + kpi(T('toCallNow'), all.filter(x => open(x) && String(x.due).slice(0, 10) <= t).length, '', 'bad') + kpi(T('next7'), all.filter(x => x.status === 'TO DO' && String(x.due).slice(0, 10) > t && String(x.due).slice(0, 10) <= addDays(t, 7)).length) +
     kpi(T('doneWeek'), all.filter(x => x.status === 'DONE' && String(x.doneOn).slice(0, 10) >= weekStart).length, '', 'ok') + kpi(T('testimonials'), all.filter(x => x.testimonial === 'Received').length) + '</div>';
-  const tabs = '<div class="row" style="margin-bottom:12px"><div class="chips" style="margin:0">' + [['due', T('dueNow')], ['next', T('next7')], ['open', T('openAll')], ['done', T('done')]].map(x => '<button data-act="fuTab" data-v="' + x[0] + '" class="' + (f.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>' + (!mineOnly ? '<button class="btn sm" data-act="rebuild">' + T('rebuild') + '</button>' : '') + '</div>';
+  const tabs = '<div class="row" style="margin-bottom:12px"><div class="chips" style="margin:0">' + [['due', T('dueNow')], ['next', T('next7')], ['open', T('openAll')], ['done', T('done')]].map(x => '<button data-act="fuTab" data-v="' + x[0] + '" class="' + (f.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>' + (!mineOnly && !isAdmin() ? '<button class="btn sm" data-act="rebuild">' + T('rebuild') + '</button>' : '') + '</div>';
   const rows = list.map(x => {
     const days = x.invoiceId ? (S.d.invoices.find(i => i.id === x.invoiceId) ? daysBetween(S.d.invoices.find(i => i.id === x.invoiceId).date, t) : '') : '';
     const text = x.type === 'FEEDBACK' ? tpl('waFeedback', { name: x.clientName, items: x.bought, days: days }) : tpl('waWinback', { name: x.clientName });
-    return '<tr><td>' + fd(x.due) + '</td><td class="b click" data-act="client" data-id="' + x.clientId + '">' + esc(x.clientName) + '</td><td>' + pill(x.type) + '</td><td>' + wa(x.phone, text) + '</td><td>' + pill(x.status) + '</td><td>' + esc(x.result) + '</td><td>' + pill(x.testimonial) + '</td><td class="mut sm">' + esc(x.bought) + '</td><td class="mut">' + esc(userName(x.assignedTo) || '—') + '</td><td><button class="btn sm" data-act="fuEdit" data-id="' + x.id + '">' + T('edit') + '</button></td></tr>';
+    return '<tr><td>' + fd(x.due) + '</td><td class="b click" data-act="client" data-id="' + x.clientId + '">' + esc(x.clientName) + '</td><td>' + pill(x.type) + '</td><td>' + wa(x.phone, text) + '</td><td>' + pill(x.status) + '</td><td>' + esc(x.result) + '</td><td>' + pill(x.testimonial) + '</td><td class="mut sm">' + esc(x.bought) + '</td><td class="mut">' + esc(userName(x.assignedTo) || T('fu_adminQueue')) + (x.route ? '<div class="sub">' + esc(T('fr_' + x.route)) + '</div>' : '') + (x.doneBy && x.doneBy !== x.assignedTo ? '<div class="sub warn">✔ ' + esc(userName(x.doneBy)) + '</div>' : '') + '</td><td><button class="btn sm" data-act="fuEdit" data-id="' + x.id + '">' + T('edit') + '</button></td></tr>';
   });
-  return kp + tabs + card('📞 ' + T('followup'), table([T('due'), T('client'), T('type'), '', T('status'), T('result'), T('testimonial'), T('bought'), T('assigned'), ''], rows));
+  const whoBar = isAdmin() && f.who ? '<div class="alert a-blue">👤 ' + esc(f.who === '_none' ? T('fu_adminQueue') : userName(f.who)) + ' <button class="btn sm" data-act="fuWho" data-v="">✕ ' + T('all') + '</button></div>' : '';
+  const rules = isAdmin() || d.user.role === 'marketing' ? '<details class="card" style="padding:10px 14px"' + (isAdmin() ? ' open' : '') + '><summary class="b" style="cursor:pointer">ℹ️ ' + T('fu_rules') + '</summary><ol class="sm" style="margin:8px 0 0;padding-left:18px;line-height:1.6"><li>' + T('fu_r1') + '</li><li>' + T('fu_r2') + '</li><li>' + T('fu_r3') + '</li><li>' + T('fu_r4') + '</li></ol>' + (isAdmin() ? '<button class="btn sm acc" style="margin-top:8px" data-act="rebuild">' + T('fu_distribute') + '</button>' : '') + '</details>' : '';
+  return kp + rules + tabs + whoBar + card('📞 ' + T('followup'), table([T('due'), T('client'), T('type'), '', T('status'), T('result'), T('testimonial'), T('bought'), T('assigned'), ''], rows));
 };
+
+/** Admin: who has which calls and what has been done (click a row to see that person's list). */
+function fuTeamBoard(all, t, weekStart) {
+  const open = x => x.status === 'TO DO' || x.status === 'NO ANSWER';
+  const people = {};
+  const row = id => people[id] || (people[id] = { id: id, due: 0, late: 0, open: 0, doneW: 0, mk: 0, own: 0 });
+  all.forEach(x => {
+    const r = row(x.assignedTo || '_none');
+    if (open(x)) { r.open++; if (String(x.due).slice(0, 10) <= t) r.due++; if (String(x.due).slice(0, 10) < addDays(t, -2)) r.late++; if (x.route === 'MARKETING') r.mk++; if (x.route === 'OWN') r.own++; }
+    if (x.status === 'DONE' && String(x.doneOn).slice(0, 10) >= weekStart) row(x.doneBy || x.assignedTo || '_none').doneW++;
+  });
+  const list = Object.values(people).filter(r => r.open || r.doneW).sort((a, b) => b.due - a.due);
+  if (!list.length) return '';
+  const role = id => { const u = (S.d.users || []).find(x => x.id === id); return u ? T('r_' + u.role) : ''; };
+  return card('👥 ' + T('fu_board'), table([T('name'), T('role'), '>' + T('toCallNow'), '>' + T('fu_late'), '>' + T('openAll'), '>' + T('fu_fromMk'), '>' + T('doneWeek')], list.map(r => '<tr class="click" data-act="fuWho" data-v="' + esc(r.id) + '"><td class="b">' + esc(r.id === '_none' ? T('fu_adminQueue') : userName(r.id)) + '</td><td class="sm">' + esc(r.id === '_none' ? '' : role(r.id)) + '</td><td class="num ' + (r.due ? 'bad b' : '') + '">' + r.due + '</td><td class="num ' + (r.late ? 'bad' : '') + '">' + r.late + '</td><td class="num">' + r.open + '</td><td class="num">' + r.mk + '</td><td class="num ok b">' + r.doneW + '</td></tr>')) +
+    '<div class="sub">' + T('fu_rule') + '</div>');
+}
 function fuEditModal(id, preset) {
   const d = S.d, x = d.followups.find(f => f.id === id);
   const boss = isAdmin();
   modal(T('followup') + ' · ' + x.clientName, '<div class="grid g2"><label class="f">' + T('status') + '<select id="fu_status">' + opts(['TO DO', 'DONE', 'NO ANSWER', 'SKIP'].map(v => ({ v: v, l: st(v) })), preset || x.status) + '</select></label><label class="f">' + T('testimonial') + '<select id="fu_test">' + opts(['Not asked', 'Asked', 'Received'].map(v => ({ v: v, l: st(v) })), x.testimonial) + '</select></label></div>' +
     '<label class="f">' + T('result') + '<input id="fu_result" value="' + esc(x.result) + '"></label><label class="f">' + T('note') + '<textarea id="fu_note">' + esc(x.note) + '</textarea></label>' +
-    '<div class="grid g2"><label class="f">' + T('due') + '<input type="date" id="fu_due" value="' + esc(String(x.due).slice(0, 10)) + '"></label>' + (boss ? '<label class="f">' + T('assigned') + '<select id="fu_assign">' + opts(d.users.filter(u => u.active).map(u => ({ v: u.id, l: u.name })), x.assignedTo, T('nobody')) + '</select></label>' : '') + '</div>' +
+    '<div class="grid g2"><label class="f">' + T('due') + '<input type="date" id="fu_due" value="' + esc(String(x.due).slice(0, 10)) + '"></label>' + (boss ? '<label class="f">' + T('assigned') + '<select id="fu_assign">' + opts(d.users.filter(u => u.active && ['agent', 'sales', 'marketing', 'admin'].indexOf(u.role) >= 0).map(u => ({ v: u.id, l: u.name + ' · ' + T('r_' + u.role) })), x.assignedTo, T('nobody')) + '</select></label>' : '') + '</div>' +
     '<button class="btn pri" data-act="fuSave" data-id="' + id + '">' + T('save') + '</button>');
 }
 function addCallModal(clientId) {
   const d = S.d, boss = isAdmin();
   modal(T('addCall'), '<label class="f">' + T('due') + '<input type="date" id="fu_due" value="' + today() + '"></label><label class="f">' + T('note') + '<textarea id="fu_note"></textarea></label>' +
-    (boss ? '<label class="f">' + T('assigned') + '<select id="fu_assign">' + opts(d.users.filter(u => u.active).map(u => ({ v: u.id, l: u.name })), d.user.id) + '</select></label>' : '') +
+    (boss ? '<label class="f">' + T('assigned') + '<select id="fu_assign">' + opts(d.users.filter(u => u.active && ['agent', 'sales', 'marketing', 'admin'].indexOf(u.role) >= 0).map(u => ({ v: u.id, l: u.name + ' · ' + T('r_' + u.role) })), d.user.id) + '</select></label>' : '') +
     '<button class="btn pri" data-act="fuCreate" data-id="' + clientId + '">' + T('save') + '</button>');
 }
 
@@ -1107,7 +1159,7 @@ const SET_FORM = [
   ['s_follow', [['feedbackDays', 'n'], ['winbackDays', 'n']]],
   ['s_agents', [['minDeliveryFee', 'n'], ['defaultDeliveryFee', 'n'], ['defaultCommission', 'n'], ['remitHours', 'n'], ['remitWarnHours', 'n'], ['largeBalance', 'n'], ['agentLowStock', 'n'], ['openingCash', 'n']]],
   ['s_team', [['goalSellerRevMonth', 'n'], ['goalMarketerNewClientsMonth', 'n'], ['goalCallsWeek', 'n'], ['inactiveDays', 'n']]],
-  ['s_points', [['ptsSale', 'n'], ['ptsNewClient', 'n'], ['ptsReactivated', 'n'], ['ptsFeedback', 'n'], ['ptsTestimonial', 'n'], ['ptsWinback', 'n'], ['ptsProspect', 'n'], ['ptsInvoiceSent', 'n'], ['ptsDebt', 'n'], ['ptsTask', 'n']]],
+  ['s_points', [['ptsSale', 'n'], ['ptsNewClient', 'n'], ['ptsReactivated', 'n'], ['ptsFeedback', 'n'], ['ptsTestimonial', 'n'], ['ptsWinback', 'n'], ['ptsProspect', 'n'], ['ptsProspectWin', 'n'], ['ptsInvoiceSent', 'n'], ['ptsDebt', 'n'], ['ptsTask', 'n']]],
   ['s_bonus', [['bonusIsCost', 'b'], ['notifyBonusEmail', 'b']]],
   ['s_lists', [['listSources', 'ta'], ['listMethods', 'ta'], ['listCategories', 'ta'], ['listExpenseTypes', 'ta'], ['listReasons', 'ta']]]
 ];
@@ -1645,6 +1697,89 @@ function nfMarkLocal(ids) {
 }
 async function nfSave(ids) { try { await api('readOne', { ids: [].concat(ids) }, true); } catch (e) { toast(errMsg(e)); } }
 
+
+// ============================================================ PROSPECTS (marketers)
+const PR_OPEN = ['NEW', 'CONTACTED', 'INTERESTED'];
+function prDue(x) { return PR_OPEN.indexOf(x.status) >= 0 && (x.status === 'NEW' || !x.nextDate || String(x.nextDate).slice(0, 10) <= today()); }
+PAGE.prospects = function () {
+  const d = S.d, all = d.prospects || [], f = S.f.pr || (S.f.pr = { tab: 'today', q: '', who: '' });
+  const m0 = today().slice(0, 8) + '01';
+  let list = all;
+  if (isAdmin() && f.who) list = list.filter(x => x.ownerId === f.who);
+  const mine = list;
+  if (f.tab === 'today') list = list.filter(prDue);
+  else if (f.tab === 'open') list = list.filter(x => PR_OPEN.indexOf(x.status) >= 0);
+  else if (f.tab === 'won') list = list.filter(x => x.status === 'WON');
+  else if (f.tab === 'closed') list = list.filter(x => x.status === 'LOST' || x.status === 'NOT_INTERESTED');
+  if (f.q) { const q = f.q.toLowerCase(); list = list.filter(x => (x.name + ' ' + x.phone + ' ' + x.handle + ' ' + x.note).toLowerCase().indexOf(q) >= 0); }
+  list = list.slice().sort((a, b) => String(a.nextDate || '9') < String(b.nextDate || '9') ? -1 : 1);
+  const wonM = mine.filter(x => x.status === 'WON' && String(x.wonAt).slice(0, 10) >= m0);
+  const closedAll = mine.filter(x => ['WON', 'LOST', 'NOT_INTERESTED'].indexOf(x.status) >= 0).length;
+  let h = '<div class="grid g4" style="margin-bottom:16px">' + kpi(T('pr_kToday'), mine.filter(prDue).length, '', 'bad') + kpi(T('pr_kOpen'), mine.filter(x => PR_OPEN.indexOf(x.status) >= 0).length) +
+    kpi(T('pr_kWon'), wonM.length, money(wonM.reduce((a, x) => a + n0(x.wonAmount), 0)), 'ok') + kpi(T('pr_kRate'), closedAll ? Math.round(100 * mine.filter(x => x.status === 'WON').length / closedAll) + '%' : '—') + '</div>';
+  if (isAdmin() && (d.prospectStats || []).length) h += card('👥 ' + T('pr_team'), table([T('pr_owner'), '>' + T('pr_added'), '>' + T('pr_kToday'), '>' + T('pr_kOpen'), '>' + st('CONTACTED'), '>' + T('pr_t_won'), '>' + T('pr_amount'), '>' + st('LOST')],
+    d.prospectStats.map(r => '<tr class="click" data-act="prWho" data-v="' + esc(r.userId) + '"><td class="b">' + esc(r.name) + '</td><td class="num">' + r.added + '</td><td class="num ' + (r.toCall ? 'bad b' : '') + '">' + r.toCall + '</td><td class="num">' + r.open + '</td><td class="num">' + r.contacted + '</td><td class="num ok b">' + r.won + '</td><td class="num">' + money(r.wonAmount) + '</td><td class="num">' + r.lost + '</td></tr>')));
+  h += '<div class="row" style="margin-bottom:12px;justify-content:space-between"><div class="chips" style="margin:0">' + [['today', T('pr_t_today'), mine.filter(prDue).length], ['open', T('pr_t_open')], ['won', T('pr_t_won')], ['closed', T('pr_t_closed')], ['all', T('pr_t_all'), mine.length]].map(x => '<button data-act="prTab" data-v="' + x[0] + '" class="' + (f.tab === x[0] ? 'on' : '') + '">' + x[1] + (x[2] !== undefined ? ' (' + x[2] + ')' : '') + '</button>').join('') + '</div>' +
+    '<div class="row"><input class="in" id="pr_q" placeholder="' + T('pr_search') + '" value="' + esc(f.q) + '" style="min-width:200px"><button class="btn acc" data-act="prNew">' + T('pr_add') + '</button></div></div>';
+  if (isAdmin() && f.who) h += '<div class="alert a-blue">👤 ' + esc(userName(f.who)) + ' <button class="btn sm" data-act="prWho" data-v="">✕ ' + T('all') + '</button></div>';
+  if (!list.length) return h + '<div class="card empty">' + T('pr_none') + '</div>';
+  return h + list.slice(0, 300).map(prCard).join('');
+};
+AFTER.prospects = function () { const q = $('#pr_q'); if (q) { q.addEventListener('input', () => { clearTimeout(S._prq); S._prq = setTimeout(() => { S.f.pr.q = q.value; go('prospects'); const n = $('#pr_q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300); }); } };
+function prCard(x) {
+  const open = PR_OPEN.indexOf(x.status) >= 0, late = prDue(x) && x.status !== 'NEW';
+  const lastNote = String(x.history || '').split('\n').filter(Boolean).slice(-1)[0] || '';
+  let b = '';
+  if (open) b = '<button class="btn sm" data-act="prSt" data-s="CONTACTED" data-id="' + x.id + '">' + T('pr_contacted') + '</button><button class="btn sm" data-act="prSt" data-s="INTERESTED" data-id="' + x.id + '">' + T('pr_interested') + '</button><button class="btn sm acc" data-act="prWin" data-id="' + x.id + '">' + T('pr_win') + '</button><button class="btn sm bad" data-act="prSt" data-s="LOST" data-id="' + x.id + '">' + T('pr_lost') + '</button>';
+  else if (x.status !== 'WON') b = '<button class="btn sm" data-act="prSt" data-s="CONTACTED" data-id="' + x.id + '">' + T('pr_reopen') + '</button>';
+  else b = '<button class="btn sm" data-act="inv" data-id="' + esc(x.invoiceId) + '">🧾 ' + esc(x.invoiceId) + '</button><button class="btn sm" data-act="client" data-id="' + esc(x.clientId) + '">👤 ' + T('client') + '</button>';
+  const tone = x.status === 'WON' ? '#047857' : x.status === 'INTERESTED' ? '#f59e0b' : open ? (late ? '#dc2626' : '#1d4ed8') : '#9ca3af';
+  return '<div class="card" style="padding:12px 14px;margin-bottom:8px;border-left:5px solid ' + tone + ';border-radius:0 12px 12px 0">' +
+    '<div class="row" style="justify-content:space-between"><div><b style="font-size:15px">' + esc(x.name) + '</b> ' + pill(x.status) + (isAdmin() ? ' <span class="pill">👤 ' + esc(x.ownerName) + '</span>' : '') + '</div>' +
+    '<div class="row">' + (x.phone ? waBtn(x.phone, '') + telBtn(x.phone) : '') + '<button class="btn sm" data-act="prEdit" data-id="' + x.id + '">✏️</button></div></div>' +
+    '<div class="sub" style="margin-top:4px">' + [x.phone, x.handle, x.channel].filter(Boolean).map(esc).join(' · ') + '</div>' +
+    (x.note ? '<div class="sm" style="margin-top:4px">📝 ' + esc(x.note) + '</div>' : '') +
+    '<div class="sub" style="margin-top:4px">' + (open && x.nextDate ? '<span class="' + (late ? 'bad b' : '') + '">📅 ' + T('pr_next') + ': ' + fd(String(x.nextDate).slice(0, 10)) + '</span> · ' : '') + T('pr_contacts') + ': ' + n0(x.contacts) + (x.lastContactAt ? ' · ' + T('pr_last') + ': ' + esc(String(x.lastContactAt).slice(0, 16)) : '') + (x.status === 'WON' ? ' · <b class="ok">' + money(x.wonAmount) + '</b>' : '') + (x.lostReason ? ' · <span class="bad">' + esc(x.lostReason) + '</span>' : '') + '</div>' +
+    (lastNote ? '<div class="sub" style="margin-top:2px;opacity:.8">🕑 ' + esc(lastNote) + '</div>' : '') +
+    '<div class="row" style="margin-top:8px;gap:6px">' + b + '</div></div>';
+}
+function prModal(id) {
+  const x = id ? (S.d.prospects || []).find(r => r.id === id) : {};
+  const mk = S.d.users.filter(u => u.role === 'marketing' && u.active).map(u => ({ v: u.id, l: u.name }));
+  modal((id ? '✏️ ' : '') + (id ? esc(x.name) : T('pr_add')),
+    '<label class="f">' + T('name') + ' *<input id="pr_name" value="' + esc(x.name || '') + '"></label>' +
+    '<div class="grid g2"><label class="f">' + T('waNumber') + '<input id="pr_phone" inputmode="tel" value="' + esc(x.phone || '') + '"></label><label class="f">' + T('pr_handle') + '<input id="pr_handle" placeholder="@…" value="' + esc(x.handle || '') + '"></label></div>' +
+    '<div class="grid g2"><label class="f">' + T('pr_channel') + '<select id="pr_channel">' + opts(S.d.lists.sources, x.channel || '', '—') + '</select></label><label class="f">' + T('pr_next') + '<input type="date" id="pr_next" value="' + esc(String(x.nextDate || today()).slice(0, 10)) + '"></label></div>' +
+    '<label class="f">' + T('note') + '<textarea id="pr_note" rows="2">' + esc(x.note || '') + '</textarea></label>' +
+    (isAdmin() && mk.length ? '<label class="f">' + T('pr_owner') + '<select id="pr_owner">' + opts(mk, x.ownerId || '', '—') + '</select></label>' : '') +
+    (id && x.history ? '<div class="sub b" style="margin-top:6px">' + T('dlvHistory') + '</div><div class="sub" style="white-space:pre-line;max-height:160px;overflow:auto">' + esc(x.history) + '</div>' : '') +
+    '<div id="pr_err" class="bad sm"></div><button class="btn acc" style="width:100%;margin-top:8px" data-act="prSave" data-id="' + (id || '') + '">' + T('save') + '</button>');
+}
+function prStatusModal(id, stt) {
+  const x = (S.d.prospects || []).find(r => r.id === id); const close = stt === 'LOST';
+  modal(esc(x.name) + ' · ' + (close ? T('pr_lost') : st(stt)),
+    (close ? '<label class="f">' + T('pr_closeAs') + '<select id="ps_st">' + opts([{ v: 'NOT_INTERESTED', l: st('NOT_INTERESTED') }, { v: 'LOST', l: st('LOST') }], 'NOT_INTERESTED') + '</select></label><label class="f">' + T('pr_reason') + '<input id="ps_reason"></label>'
+      : '<label class="f">' + T('pr_what') + '<textarea id="ps_note" rows="2"></textarea></label><label class="f">' + T('pr_next') + '<input type="date" id="ps_next" value="' + addDays(today(), stt === 'INTERESTED' ? 1 : 3) + '"></label>') +
+    '<div id="ps_err" class="bad sm"></div><button class="btn ' + (close ? 'bad' : 'acc') + '" style="width:100%;margin-top:8px" data-act="prStSave" data-s="' + stt + '" data-id="' + id + '">' + T('save') + '</button>');
+}
+/** Marketer home: everything waiting for them today, with one button each. */
+function todayWork() {
+  const d = S.d, t = today(), fu = d.followups || [];
+  const due = f => (f.status === 'TO DO' || f.status === 'NO ANSWER') && String(f.due).slice(0, 10) <= t;
+  const n = type => fu.filter(f => due(f) && (Array.isArray(type) ? type.indexOf(f.type) >= 0 : f.type === type)).length;
+  const items = [
+    ['🙏', T('td_feedback'), n('FEEDBACK'), 'followup'],
+    ['🔁', T('td_winback'), n('WIN-BACK'), 'followup'],
+    ['💔', T('td_reconnect'), n('RECONNECT'), 'followup'],
+    ['🎯', T('td_prospects'), (d.prospects || []).filter(prDue).length, 'prospects'],
+    ['📤', T('td_invoices'), (d.invoices || []).filter(i => !i.sentAt && i.sellerId === d.user.id).length, 'invoices'],
+    ['📞', T('td_custom'), n(['CUSTOM', 'PROSPECT']), 'followup']
+  ];
+  const total = items.reduce((a, x) => a + x[2], 0);
+  return card('✅ ' + T('td_title') + (total ? ' <span class="pill p-bad">' + total + '</span>' : ''), total ? '<div class="grid g3" style="gap:8px">' + items.filter(x => x[2]).map(x => '<button class="btn" style="text-align:left;padding:12px;display:flex;justify-content:space-between;align-items:center" data-act="go" data-p="' + x[3] + '"><span>' + x[0] + ' ' + esc(x[1]) + '</span><b style="font-size:18px">' + x[2] + '</b></button>').join('') + '</div>'
+    : '<div class="alert a-ok">' + T('td_empty') + ' <button class="btn sm acc" data-act="prNew">' + T('pr_add') + '</button></div>');
+}
+
 // ---------- RIDERS (admin)
 PAGE.riders = function () { return '<div class="row" style="margin-bottom:12px"><button class="btn pri" data-act="riderNew">' + T('addRider') + '</button></div><div id="rd_body" class="loading">' + T('loading') + '</div>'; };
 AFTER.riders = async function () {
@@ -1691,14 +1826,18 @@ const ACT = {
     const c = findClientFromInput(); const raw = val('sl_client');
     const proof = await readFile('sl_proof');
     const p = { stockSource: sellSrc(), dest: val('sl_dest'), reference: val('sl_ref'), receivedAt: val('sl_recv'), proof: proof, date: val('sl_date'), clientId: c ? c.id : (S.dupClientId || ''), clientName: c ? '' : raw.split(' · ')[0], phone: val('sl_phone'), phone2: val('sl_phone2'), address: val('sl_address'), delivery: val('sl_dmode') === 'PICKUP' ? 'PICKUP' : (val('sl_dmode') === 'SELF' ? 'SELF' : 'RIDER'), riderId: val('sl_dmode') === 'RIDER' ? val('sl_rider') : '', scheduledAt: val('sl_time'), payMode: val('sl_paymode'), deliveryFee: val('sl_fee'), feeMode: val('sl_feemode'), type: val('sl_type'), sellerId: val('sl_seller'), source: val('sl_source'), method: val('sl_method'), reason: val('sl_reason'), note: val('sl_note'), paid: val('sl_paid'), items: S.cart.filter(i => i.productId).map(i => ({ productId: i.productId, qty: i.qty, price: i.price })) };
+    if (S.prSale) p.prospectId = S.prSale.id;
     const r = await api('sale', p);
+    const wonP = S.prSale; S.prSale = null;
     S.cart = [];
     await reload('sell');
+    if (wonP) toast(T('pr_wonMsg', wonP.name));
     $('#sl_msg').innerHTML = '<div class="alert a-ok">' + esc(T('saleSaved', r.id, money(r.total))) + (r.balance > 0 ? ' · ' + T('balance') + ': ' + money(r.balance) : '') + (r.extra > 0 ? '<br>' + esc(T('bonusEarned', money(r.extra))) : '') + (r.existing ? '<br>📁 ' + T('existingSaved') + ' (' + esc(r.clientName) + ')' : '') + (r.orderStatus === 'PENDING_AUTH' ? '<br>🚚 ' + T('saleAuthWait') : '') + (r.deadline ? '<br>⏳ ' + esc(T('saleRemit', money(r.paid), r.deadline)) : '') + (r.commission ? '<br>💰 ' + esc(T('saleCommission', money(r.commission))) : '') + (r.riderName ? '<br>🛵 ' + esc(r.riderName) + ' · ' + st('OFFERED') : '') + ' <a href="#" data-act="inv" data-id="' + esc(r.id) + '">' + T('open') + ' →</a></div>';
     toast(T('saleSaved', r.id, money(r.total)));
   }),
   sellTo: el => { const c = S.d.clients.find(x => x.id === el.dataset.id); closeModal(); S.cart = []; go('sell'); $('#sl_client').value = c.name + (c.phone ? ' · ' + c.phone : ''); clientPicked(); },
   pay: el => payModal(el.dataset.id),
+  prSaleX: () => { S.prSale = null; $('#sl_cinfo').innerHTML = ''; },
   savePay: el => busy(el, async () => { const proof = await readFile('py_proof'); const r = await api('payment', { invoiceId: el.dataset.id, amount: val('py_amt'), method: val('py_method'), dest: val('py_dest'), reference: val('py_ref'), receivedAt: val('py_recv'), proof: proof }); closeModal(); toast(T('payRecorded', money(r.balance))); await reload(); }),
   sent: el => busy(el, async () => { await api('markSent', { id: el.dataset.id, via: val('iv_via') }); closeModal(); toast(T('saved')); await reload(); }),
   quickSent: el => busy(el, async () => { await api('markSent', { id: el.dataset.id, via: 'WhatsApp' }); await reload(); }),
@@ -1720,7 +1859,25 @@ const ACT = {
   fuTab: el => { S.f.fu.tab = el.dataset.v; go('followup'); },
   fuEdit: el => fuEditModal(el.dataset.id),
   fuSave: el => busy(el, async () => { const p = { id: el.dataset.id, status: val('fu_status'), testimonial: val('fu_test'), result: val('fu_result'), note: val('fu_note'), due: val('fu_due') }; if ($('#fu_assign')) p.assignedTo = val('fu_assign'); await api('saveFollowup', p); closeModal(); toast(T('saved')); await reload(); }),
-  rebuild: el => busy(el, async () => { const r = await api('rebuildFollowups'); toast(T('rebuilt', r.added, r.total)); await reload(); }),
+  fuWho: el => { S.f.fu.who = el.dataset.v; go('followup'); },
+  rebuild: el => busy(el, async () => { const r = await api('rebuildFollowups'); toast(isAdmin() ? T('fu_distributed', r.added, r.moved, r.balanced || 0) : T('rebuilt', r.added, r.total)); await reload(); }),
+  prTab: el => { S.f.pr.tab = el.dataset.v; go('prospects'); },
+  prWho: el => { S.f.pr.who = el.dataset.v; go('prospects'); },
+  prNew: () => prModal(''),
+  prEdit: el => prModal(el.dataset.id),
+  prSave: el => busy(el, async () => {
+    const p = { id: el.dataset.id || '', name: val('pr_name'), phone: val('pr_phone'), handle: val('pr_handle'), channel: val('pr_channel'), nextDate: val('pr_next'), note: val('pr_note') };
+    if ($('#pr_owner') && val('pr_owner')) p.ownerId = val('pr_owner');
+    try { await api('saveProspect', p); closeModal(); toast(T('saved')); await reload('prospects'); } catch (e) { $('#pr_err').textContent = errMsg(e); }
+  }),
+  prSt: el => prStatusModal(el.dataset.id, el.dataset.s),
+  prStSave: el => busy(el, async () => {
+    const close = el.dataset.s === 'LOST';
+    const p = close ? { id: el.dataset.id, status: val('ps_st'), reason: val('ps_reason') } : { id: el.dataset.id, status: el.dataset.s, note: val('ps_note'), nextDate: val('ps_next') };
+    try { await api('prospectStatus', p); closeModal(); toast(T('saved')); await reload(S.page); } catch (e) { $('#ps_err').textContent = errMsg(e); }
+  }),
+  prWin: el => { const x = (S.d.prospects || []).find(r => r.id === el.dataset.id); S.prSale = { id: x.id, name: x.name, phone: x.phone }; S.cart = []; go('sell'); },
+  dlvHand: el => { const why = prompt(T('dl_byHandWhy'), ''); if (!why) return; busy(el, async () => { await api('deliver', { id: el.dataset.id, status: 'DELIVERED', note: why }); toast(T('deliveredOk')); await reload(); }); },
   receive: el => busy(el, async () => { const r = await api('receiveStock', { productId: val('rc_prod'), qty: val('rc_qty'), cost: val('rc_cost'), price: val('rc_price'), logExpense: val('rc_exp'), adjust: val('rc_adj') }); toast(T('received', r.name, r.qty) + (r.expense ? ' · ' + money(r.expense) : '')); await reload(); }),
   prodNew: () => productModal(''),
   prodEdit: el => productModal(el.dataset.id),
