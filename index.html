@@ -16,6 +16,7 @@
 <script src="bridge.js"></script>
 <style>
 body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.grid>*{min-width:0} .tw{overflow-x:auto;max-width:100%}
 :root{--bg:#f4f5f7;--card:#fff;--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--side:#111827;--acc:#b45309;--acc2:#fef3c7;--ok:#047857;--okb:#d1fae5;--bad:#b91c1c;--badb:#fee2e2;--warn:#a16207;--warnb:#fef9c3;--blue:#1d4ed8;--blueb:#dbeafe}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
@@ -331,7 +332,50 @@ const I18N = {
   rd_time:['🕒 Change time','🕒 Changer l\'heure'], rd_pick:['📦 I received it','📦 J\'ai reçu'], rd_done_btn:['✅ Delivered','✅ Livraison réussie'], rd_fail:['⛔ Delivery failed','⛔ Échec de livraison'], rd_notAuth:['Wait: not yet authorized by the admin','Attendez : pas encore autorisé par l\'admin'],
   rd_companyMoney:['Product money to give the company','Argent produit à remettre à l\'entreprise'], rd_myFees:['My delivery fees','Mes frais de livraison'], rd_owedFees:['Fees the company owes me','Frais que l\'entreprise me doit'],
   notifications:['Notifications','Notifications'],
-  prospects:['Prospects','Prospects'], ptsProspect:['Prospect contacted (1st time)','Prospect contacté (1re fois)'], ptsProspectWin:['Prospect won (became a client)','Prospect gagné (devenu client)'],
+  ptsProspect:['Prospect replied (once per prospect)','Prospect a répondu (1 fois par prospect)'],
+  t_poReceive:['Receive an order','Réceptionner une commande'], poReceiveHelp:['Goods arriving from a supplier are received here, against the order the admin placed.','Les marchandises d\'un fournisseur se réceptionnent ici, sur la commande passée par l\'admin.'], poNothing:['No order waiting to be received','Aucune commande à réceptionner'],
+  ERR_USE_PO:['Stock comes in through a purchase order: Stock → Receive an order.','Le stock entre par un bon de commande : Stock → Réceptionner une commande.'],
+  ERR_TOO_OLD:['A contact older than {0} days cannot be added.','Un contact de plus de {0} jours ne peut pas être ajouté.'], ERR_NOT_YOUR_SALE:['Only the person who made this sale collects its debt.','Seule la personne qui a fait cette vente encaisse sa dette.'],
+  ERR_AGENT_HOLDS:['This agent still holds {0} unit(s) and {1} F.','Cet agent détient encore {0} unité(s) et {1} F.'], agentHoldsQ:['This agent still holds {0} unit(s) of stock and {1} to remit. Switch them off anyway? (take the stock back with ↩️ in Stock → Agent stock)','Cet agent détient encore {0} unité(s) de stock et {1} à reverser. Le désactiver quand même ? (reprenez le stock avec ↩️ dans Stock → Stock agents)'],
+  recallBtn:['Take stock back to the office','Reprendre le stock au bureau'], recallQ:['How many {0} to take back? (max {1})','Combien de {0} reprendre ? (max {1})'], recallReason:['Taken back by admin','Repris par l\'admin'],
+  refundsDue:['Refunds to do','Remboursements à faire'], refundsToDo:['Refunds you have to give back','Remboursements que vous devez rendre'], rf_from:['Money is with','L\'argent est chez'], rf_company:['Company','Entreprise'],
+  rf_doneBtn:['✔ Refunded','✔ Remboursé'], rf_how:['How was the client refunded? (cash, mobile money + reference…)','Comment le client a-t-il été remboursé ? (espèces, mobile money + référence…)'],
+  rf_companyHelp:['The money is in the company: give it back to the client, then confirm. It comes out of company cash.','L\'argent est dans l\'entreprise : rendez-le au client, puis confirmez. Il sort de la caisse de l\'entreprise.'],
+  rf_holderHelp:['You still hold this money: give it back to the client, then confirm.','Vous détenez encore cet argent : rendez-le au client, puis confirmez.'], rf_unverified:['transfer never checked: refund only if it arrived','virement jamais vérifié : remboursez seulement s\'il est arrivé'],
+  refundsCreated:['Sale cancelled. Refunds to do:','Vente annulée. Remboursements à faire :'], refundsPaidL:['refunds','remboursements'], riderFeesPaidL:['delivery fees paid to riders','frais de livraison versés aux livreurs'],
+  pendingTransfer:['transfer to check','virement à vérifier'], pendingMsg:['Transfer of {0} waiting for the admin\'s check: the debt goes down once checked.','Virement de {0} en attente de vérification par l\'admin : la dette baisse une fois vérifié.'],
+  changeMsg:['Change to give back: {0} (recorded on the invoice)','Monnaie à rendre : {0} (notée sur la facture)'], collectBySeller:['collected by the seller','encaissé par le vendeur'],
+  commNegHelp:['already paid on sales cancelled since: taken from the next commission','déjà payée sur des ventes annulées depuis : déduite de la prochaine commission'],
+  s_system:['System','Système'], emailOnDelivery:['Email the assigner when a delivery succeeds','Envoyer un email à l\'assigneur quand une livraison réussit'], backupKeep:['Backups kept (weekly)','Sauvegardes gardées (hebdo)'], archiveDays:['Archive read notifications after N days','Archiver les notifications lues après N jours'],
+  nt_REFUND_DUE:['↩️ Refund to give back','↩️ Remboursement à faire'], nt_REFUND_PAID:['↩️ Refund paid by the seller','↩️ Remboursement fait par le vendeur'], st_WAITING:['WAITING FOR DELIVERY','EN ATTENTE DE LIVRAISON'],
+  prospects:['Prospecting','Prospection'], prospectsAdmin:['Prospecting supervision','Supervision prospection'],
+  st_NO_RESPONSE:['NO RESPONSE','PAS DE RÉPONSE'], st_FOLLOW_UP:['FOLLOW-UP REQUIRED','RELANCE À FAIRE'], st_NEGOTIATING:['NEGOTIATING','EN NÉGOCIATION'],
+  pr_roleMk:['Your prospecting: find people, contact them, follow up, turn them into clients.','Votre prospection : trouver des gens, les contacter, relancer, les transformer en clients.'],
+  pr_roleAdmin:['Supervision: what every marketer is doing, targets, comparison and problems. The marketers do the prospecting.','Supervision : ce que fait chaque marketeur, objectifs, comparaison et problèmes. Ce sont les marketeurs qui prospectent.'],
+  pr_agenda:['My prospecting agenda','Mon agenda de prospection'], pr_mine:['My prospects','Mes prospects'], pr_myPerf:['My performance','Ma performance'],
+  pr_overdue:['Overdue follow-ups','Relances en retard'], pr_today:['Today','Aujourd\'hui'], pr_upcoming:['Upcoming','À venir'], pr_completed:['Completed','Terminées'], pr_last7:['last 7 days','7 derniers jours'],
+  pr_notContactedYet:['Not contacted yet','Pas encore contactés'], pr_nothingToday:['Nothing planned today.','Rien de prévu aujourd\'hui.'], pr_givenBy:['Assigned by','Assigné par'],
+  pr_logIt:['📞 Record contact','📞 Noter le contact'], pr_logTitle:['Outreach attempt','Tentative de contact'], pr_plan:['Schedule follow-up','Planifier une relance'], pr_followup:['Follow-up','Relance'], pr_booking:['Booking','Réservation'],
+  pr_when:['Date & time','Date et heure'], pr_bookWhen:['Booking date & time (visit, pickup, appointment)','Date et heure de la réservation (visite, retrait, rendez-vous)'], pr_result:['Result','Résultat'], pr_nextFU:['Next follow-up (optional)','Prochaine relance (optionnel)'],
+  pr_contactCh:['Contact channel','Canal de contact'], pr_src:['Source','Source'], pr_firstNow:['I already contacted them: record it now','Je l\'ai déjà contacté : le noter maintenant'],
+  pr_noReply:['no reply','pas de réponse'], pr_replied:['replied','a répondu'], pr_planned:['planned','prévu'], pr_history:['Activity history','Historique des activités'], pr_noNext:['no follow-up planned','aucune relance prévue'],
+  pr_cancelQ:['Cancel this planned activity?','Annuler cette activité prévue ?'], pr_assignTask:['Assign a task','Assigner une tâche'], pr_reassign:['Reassign','Réassigner'], pr_taskFor:['Task for','Tâche pour'],
+  pr_addFor:['➕ Prospect for a marketer','➕ Prospect pour un marketeur'], pr_seeRecords:['See records','Voir les fiches'],
+  pr_l_notContacted:['Not contacted','Non contactés'], pr_l_waiting:['Waiting for action','En attente d\'action'], pr_l_converted:['Converted','Convertis'],
+  pr_pDay:['Today','Aujourd\'hui'], pr_pWeek:['This week','Cette semaine'], pr_pMonth:['This month','Ce mois'], pr_pYear:['This year','Cette année'],
+  pr_monthTarget:['Monthly outreach target','Objectif mensuel de contacts'], pr_yearTarget:['Annual outreach target','Objectif annuel de contacts'], pr_teamMonth:['Team: monthly outreach target','Équipe : objectif mensuel de contacts'], pr_teamYear:['Team: annual outreach target','Équipe : objectif annuel de contacts'],
+  pr_left:['Remaining','Reste'], pr_ofTarget:['target {0}','objectif {0}'], pr_noTarget:['No target set','Pas d\'objectif'], pr_vsTarget:['vs target','vs objectif'], pr_lastAct:['Last outreach','Dernier contact'],
+  pr_supTab:['Supervision','Supervision'], pr_allRecords:['All prospect records','Toutes les fiches prospects'], pr_attention:['Needs your attention','À surveiller'], pr_compare:['Marketers compared','Comparaison des marketeurs'], pr_sortBy:['Sort by','Trier par'],
+  pr_compareHelp:['Outreach = every contact attempt. Unique = different people contacted. Conversion = won ÷ unique. Click a column to sort, a row for details.','Contacts = chaque tentative. Uniques = personnes différentes contactées. Conversion = gagnés ÷ uniques. Cliquez une colonne pour trier, une ligne pour le détail.'],
+  pf_outreach:['Outreach','Contacts'], pf_unique:['Unique prospects','Prospects uniques'], pf_responses:['Responses','Réponses'], pf_noResponse:['No response','Sans réponse'], pf_interested:['Interested','Intéressés'], pf_won:['Won','Gagnés'],
+  pf_lost:['Lost','Perdus'], pf_lostSplit:['{0} lost · {1} not interested','{0} perdus · {1} pas intéressés'], pf_conv:['Conversion','Conversion'], pf_bookings:['Bookings','Réservations'],
+  pf_NOT_STARTED:['Not started','Pas commencé'], pf_BEHIND:['Behind target','En retard sur l\'objectif'], pf_OVERDUE:['Too many overdue','Trop de retards'], pf_LOW_CONVERSION:['Many contacts, poor conversion','Beaucoup de contacts, peu de conversions'], pf_UNCONTACTED:['Prospects not contacted','Prospects non contactés'],
+  pfd_NOT_STARTED:['no outreach recorded yet','aucun contact enregistré'], pfd_BEHIND:['pace this month: {2} of expected','rythme ce mois : {2} de l\'attendu'], pfd_OVERDUE:['{0} overdue follow-ups','{0} relances en retard'], pfd_LOW_CONVERSION:['{4} contacted, conversion {3}','{4} contactés, conversion {3}'], pfd_UNCONTACTED:['{1} prospects never contacted','{1} prospects jamais contactés'],
+  pk_OUTREACH:['Contact','Contact'], pk_FOLLOW_UP:['Follow-up','Relance'], pk_BOOKING:['Booking','Réservation'],
+  s_prospect:['Prospecting','Prospection'], prospectYearTarget:['Team annual outreach target (contacts)','Objectif annuel de contacts de l\'équipe'], prospectOverdueAlert:['Alert from N overdue follow-ups','Alerte à partir de N relances en retard'],
+  prosTargetLbl:['Monthly prospecting target (marketers)','Objectif mensuel de prospection (marketeurs)'], prosTargetAuto:['auto: team target ÷ marketers','auto : objectif équipe ÷ marketeurs'],
+  nt_PROSPECT_TASK:['📅 Prospecting task for you','📅 Tâche de prospection pour vous'], nt_PROSPECT_CONVERTED:['🎉 Your prospect bought!','🎉 Votre prospect a acheté !'],
+  ERR_PICK_MARKETER:['Choose the marketer who will handle this prospect.','Choisissez le marketeur qui va gérer ce prospect.'], ERR_FUTURE:['An outreach cannot be in the future: schedule a follow-up instead.','Un contact ne peut pas être dans le futur : planifiez une relance.'], ERR_DATE:['Pick a date','Choisissez une date'], ptsProspect:['Prospect contacted (1st time)','Prospect contacté (1re fois)'], ptsProspectWin:['Prospect won (became a client)','Prospect gagné (devenu client)'],
   st_NEW:['NEW','NOUVEAU'], st_CONTACTED:['CONTACTED','CONTACTÉ'], st_INTERESTED:['INTERESTED','INTÉRESSÉ'], st_WON:['WON','GAGNÉ'], st_LOST:['LOST','PERDU'], st_NOT_INTERESTED:['NOT INTERESTED','PAS INTÉRESSÉ'],
   pr_add:['➕ New prospect','➕ Nouveau prospect'], pr_handle:['Social handle (TikTok, Instagram, Facebook…)','Compte réseau social (TikTok, Instagram, Facebook…)'], pr_channel:['Where did you find them?','Où l\'avez-vous trouvé ?'],
   pr_next:['Next contact','Prochain contact'], pr_owner:['Marketer','Marketeur'], pr_contacts:['Contacts','Contacts'], pr_last:['Last contact','Dernier contact'],
@@ -391,7 +435,7 @@ const I18N = {
   nt_RIDE_PICKED:['📦 Rider picked up the order','📦 Le livreur a récupéré la commande'], nt_RIDE_DELIVERED:['✅ Delivered successfully','✅ Livré avec succès'], nt_RIDE_FAILED:['⛔ Delivery failed','⛔ Livraison échouée'], nt_RIDE_CANCELLED:['✕ Delivery cancelled','✕ Livraison annulée'], nt_RIDE_CLOSED:['Delivery closed by admin','Livraison clôturée par l\'admin'], nt_RIDER_PAID:['💰 Delivery fees paid','💰 Frais de livraison payés'],
   ERR_RIDER:['Choose a valid rider','Choisissez un livreur valide'], ERR_RIDER_STATUS:['Rider is {0}','Le livreur est {0}'], ERR_FEE_MIN:['Delivery fee must be at least {0}','Les frais de livraison doivent être d\'au moins {0}'], ERR_TIME:['Enter a valid time','Entrez une heure valide'],
   // errors
-  ERR_LOGIN:['Wrong login or PIN','Identifiant ou PIN incorrect'], ERR_LOCKED:['Too many tries. Wait 10 minutes.','Trop d\'essais. Attendez 10 minutes.'], ERR_SESSION:['Session expired, please log in again','Session expirée, reconnectez-vous'],
+  ERR_LOGIN:['Wrong login or PIN. {0} try(ies) left before the account is locked.','Identifiant ou PIN incorrect. Encore {0} essai(s) avant blocage du compte.'], ERR_LOCKED:['Too many wrong PINs: account locked for {0} minutes. The admin can unlock it by giving a new PIN.','Trop de PIN incorrects : compte bloqué pendant {0} minutes. L\'admin peut le débloquer en donnant un nouveau PIN.'], nt_LOGIN_LOCKED:['🔒 Account locked (wrong PINs)','🔒 Compte bloqué (PIN incorrects)'], ERR_SESSION:['Session expired, please log in again','Session expirée, reconnectez-vous'],
   ERR_FORBIDDEN:['You don\'t have access to this','Vous n\'avez pas accès à ceci'], ERR_STOCK:['Not enough stock for {0} (left: {1})','Stock insuffisant pour {0} (restant : {1})'], ERR_BELOW:['{0} cannot be sold below {1}','{0} ne peut pas être vendu sous {1}'],
   ERR_NO_ITEMS:['Add at least one product','Ajoutez au moins un produit'], ERR_CLIENT:['Enter the client name or phone','Entrez le nom ou le téléphone du client'], ERR_PRODUCT:['Pick a product / enter a name','Choisissez un produit / entrez un nom'],
   ERR_AMOUNT:['Enter a valid amount','Entrez un montant valide'], ERR_TOO_MUCH:['More than the balance ({0})','Plus que le reste ({0})'], ERR_PIN_FORMAT:['PIN must be 4 to 8 digits','Le PIN doit avoir 4 à 8 chiffres'], ERR_OLD_PIN:['Current PIN is wrong','PIN actuel incorrect'],
@@ -439,7 +483,8 @@ function pillCls(code) {
   if (['CONFIRMED', 'ACCEPTED', 'VERIFIED', 'AUTHORIZED', 'COMPLETE', 'RECEIVED', 'APPROVED', 'UPFRONT', 'PREPAID'].indexOf(code) >= 0) return 'p-ok';
   if (['OFFERED', 'COD', 'COLLECT'].indexOf(code) >= 0) return 'p-warn';
   if (['PICKED', 'RIDER'].indexOf(code) >= 0) return 'p-blue';
-  if (['RETURNING', 'INTERESTED'].indexOf(code) >= 0) return 'p-warn';
+  if (['RETURNING', 'INTERESTED', 'NEGOTIATING', 'FOLLOW_UP'].indexOf(code) >= 0) return 'p-warn';
+  if (['NO_RESPONSE'].indexOf(code) >= 0) return '';
   if (['WON'].indexOf(code) >= 0) return 'p-ok';
   if (['CONTACTED'].indexOf(code) >= 0) return 'p-blue';
   if (['LOST', 'NOT_INTERESTED'].indexOf(code) >= 0) return 'p-bad';
@@ -553,7 +598,9 @@ const NAV = [
   ['g_admin', [['team', '🏆'], ['users', '🔐'], ['settings', '⚙️'], ['tools', '🛠️']]]
 ];
 function myOpenTasks() { const d = S.d, me = d.user.id; return d.followups.filter(f => (f.status === 'TO DO' || f.status === 'NO ANSWER') && (f.assignedTo === me || (isAdmin() && !f.assignedTo))); }
+function pageLabel(p) { return p === 'prospects' && isAdmin() ? T('prospectsAdmin') : T(p); }
 function badgeFor(p) {
+  if (p === 'prospects' && S.d && !isAdmin()) { const t = today(); return (S.d.prospectActs || []).filter(a => a.status === 'PLANNED' && String(a.scheduledFor).slice(0, 10) <= t).length + (S.d.prospects || []).filter(x => x.status === 'NEW').length; }
   const d = S.d, t = today();
   if (p === 'notifications') return allNotifs().filter(isUnread).length;
   if (p === 'agenda') return myOpenTasks().filter(f => String(f.due).slice(0, 10) <= t).length + (isAdmin() ? (d.deliveries || []).length : 0);
@@ -578,7 +625,7 @@ function renderShell() {
     const items = g[1].filter(x => can(x[0]));
     if (!items.length) return;
     if (g[0]) nav += '<div class="grp">' + T(g[0]) + '</div>';
-    items.forEach(x => { const b = badgeFor(x[0]); nav += '<a href="#" data-act="go" data-p="' + x[0] + '" id="nav_' + x[0] + '"><span>' + x[1] + '</span>' + T(x[0]) + (b ? '<span class="badge">' + b + '</span>' : '') + '</a>'; });
+    items.forEach(x => { const b = badgeFor(x[0]); nav += '<a href="#" data-act="go" data-p="' + x[0] + '" id="nav_' + x[0] + '"><span>' + x[1] + '</span>' + pageLabel(x[0]) + (b ? '<span class="badge">' + b + '</span>' : '') + '</a>'; });
   });
   $('#app').innerHTML = '<nav class="side" id="side"><div class="brand">' + esc(d.settings.storeName) + '<small>' + esc(d.user.name) + ' · ' + T('r_' + d.user.role) + '</small></div>' + nav + '<div style="flex:1"></div><a href="#" data-act="pin">🔑 ' + T('changePin') + '</a><a href="#" data-act="logout">🚪 ' + T('logout') + '</a></nav>' +
     '<div class="main"><div class="top"><button class="burger" data-act="burger">☰</button><h1 id="ptitle"></h1>' + bellBtn() + langSwitch() + '<button class="btn sm" data-act="refresh" title="' + T('refresh') + '">⟳</button><span class="chip">' + esc(d.user.name) + '</span></div><div class="wrap" id="page"></div></div>';
@@ -588,7 +635,7 @@ function go(p) {
   S.page = p; ls.set('km_page', p);
   $$('.side a').forEach(a => a.classList.toggle('on', a.dataset.p === p));
   $('#side').classList.remove('open');
-  $('#ptitle').textContent = T(p);
+  $('#ptitle').textContent = pageLabel(p);
   const el = $('#page');
   try { el.innerHTML = (PAGE[p] || PAGE.home)() || ''; } catch (e) { el.innerHTML = '<div class="alert a-bad">' + esc(e.message) + '</div>'; console.error(e); }
   if (S.d && S.d.remit && S.d.remit.nowMs) S.clockOffset = S.d.remit.nowMs - Date.now();
@@ -886,8 +933,8 @@ PAGE.debts = function () {
   const d = S.d, list = d.debts;
   const total = list.reduce((a, x) => a + x.balance, 0);
   return '<div class="grid g3" style="margin-bottom:16px">' + kpi(T('totalOwed'), money(total), '', total ? 'bad' : 'ok') + kpi(T('clients'), new Set(list.map(x => x.clientId)).size) + kpi(T('oldest'), list.length ? Math.max(...list.map(x => x.days)) : 0) + '</div>' +
-    card('💰 ' + T('debts'), table([T('invoice'), T('client'), T('date'), '>' + T('balance'), T('days'), T('priority'), T('seller'), ''], list.map(x => '<tr><td class="b click" data-act="inv" data-id="' + esc(x.invoiceId) + '">' + esc(x.invoiceId) + '</td><td>' + esc(x.clientName) + '<div class="sub">' + esc(x.phone) + '</div></td><td>' + fd(x.date) + '</td><td class="num b bad">' + money(x.balance) + '</td><td>' + x.days + '</td><td>' + pill(x.priority) + '</td><td class="mut">' + esc(x.sellerName) + '</td><td class="row">' +
-      wa(x.phone, tpl('waDebt', { name: x.clientName, invoice: x.invoiceId, balance: money(x.balance), total: money(x.total) }), T('remind')) + ' <button class="btn sm acc" data-act="pay" data-id="' + esc(x.invoiceId) + '">💵 ' + T('recordPay') + '</button></td></tr>')));
+    card('💰 ' + T('debts'), table([T('invoice'), T('client'), T('date'), '>' + T('balance'), T('days'), T('priority'), T('seller'), ''], list.map(x => '<tr><td class="b click" data-act="inv" data-id="' + esc(x.invoiceId) + '">' + esc(x.invoiceId) + '</td><td>' + esc(x.clientName) + '<div class="sub">' + esc(x.phone) + '</div></td><td>' + fd(x.date) + '</td><td class="num b bad">' + money(x.balance) + (x.pending ? '<div class="sub warn">⏳ ' + T('pendingTransfer') + ' ' + money(x.pending) + '</div>' : '') + '</td><td>' + x.days + '</td><td>' + pill(x.priority) + '</td><td class="mut">' + esc(x.sellerName) + '</td><td class="row">' +
+      wa(x.phone, tpl('waDebt', { name: x.clientName, invoice: x.invoiceId, balance: money(x.balance), total: money(x.total) }), T('remind')) + (isAdmin() || x.sellerId === S.d.user.id ? ' <button class="btn sm acc" data-act="pay" data-id="' + esc(x.invoiceId) + '">💵 ' + T('recordPay') + '</button>' : ' <span class="sub">' + T('collectBySeller') + '</span>') + '</td></tr>')));
 };
 
 // ---------- CLIENTS
@@ -1145,6 +1192,7 @@ function userModal(id) {
     '<div class="grid g3"><label class="f">' + T('role') + '<select id="us_role">' + opts(['admin', 'agent', 'marketing', 'staff', 'rider'].map(r => ({ v: r, l: T('r_' + r) })), u.role === 'sales' ? 'agent' : u.role) + '</select></label><label class="f">' + (id ? T('setPin') : T('firstPin')) + '<input id="us_pin" inputmode="numeric"></label><label class="f">' + T('language') + '<select id="us_lang">' + opts([{ v: '', l: '—' }, { v: 'fr', l: 'Français' }, { v: 'en', l: 'English' }], u.lang) + '</select></label></div>' +
     '<p class="sub" style="margin-top:-6px">' + T('pinTemp') + '</p>' +
     '<label class="f">' + T('phone') + '<input id="us_phone" value="' + esc(u.phone) + '"></label>' +
+    '<label class="f">' + T('prosTargetLbl') + '<input id="us_ptarget" type="number" min="0" value="' + esc(u.prosTarget || '') + '" placeholder="' + T('prosTargetAuto') + '"></label>' +
     '<div class="sub b" style="margin-bottom:6px">' + T('pagesAccess') + ' <button class="btn sm" data-act="rolePages" style="margin-left:6px">' + T('roleDefault') + '</button></div><div class="pages" id="us_pages">' + pagesHtml(u.pageList) + '</div>' +
     '<div style="margin:12px 0"><label class="row sm"><input type="checkbox" id="us_all"' + (u.allClients ? ' checked' : '') + '> ' + T('allClientsLbl') + '</label><label class="row sm"><input type="checkbox" id="us_fin"' + (u.seeFinance ? ' checked' : '') + '> ' + T('financeLbl') + '</label><label class="row sm"><input type="checkbox" id="us_active"' + (u.active ? ' checked' : '') + '> ' + T('active') + '</label></div>' +
     '<button class="btn pri" data-act="userSave" data-id="' + (id || '') + '">' + T('save') + '</button>', true);
@@ -1158,6 +1206,8 @@ const SET_FORM = [
   ['s_goals', [['goalRevMonth', 'n'], ['goalProfitMonth', 'n'], ['goalRevYear', 'n'], ['goalProfitYear', 'n'], ['goalClientsMonth', 'n'], ['goalOrdersMonth', 'n']]],
   ['s_follow', [['feedbackDays', 'n'], ['winbackDays', 'n']]],
   ['s_agents', [['minDeliveryFee', 'n'], ['defaultDeliveryFee', 'n'], ['defaultCommission', 'n'], ['remitHours', 'n'], ['remitWarnHours', 'n'], ['largeBalance', 'n'], ['agentLowStock', 'n'], ['openingCash', 'n']]],
+  ['s_prospect', [['prospectYearTarget', 'n'], ['prospectOverdueAlert', 'n']]],
+  ['s_system', [['emailOnDelivery', 'b'], ['backupKeep', 'n'], ['archiveDays', 'n']]],
   ['s_team', [['goalSellerRevMonth', 'n'], ['goalMarketerNewClientsMonth', 'n'], ['goalCallsWeek', 'n'], ['inactiveDays', 'n']]],
   ['s_points', [['ptsSale', 'n'], ['ptsNewClient', 'n'], ['ptsReactivated', 'n'], ['ptsFeedback', 'n'], ['ptsTestimonial', 'n'], ['ptsWinback', 'n'], ['ptsProspect', 'n'], ['ptsProspectWin', 'n'], ['ptsInvoiceSent', 'n'], ['ptsDebt', 'n'], ['ptsTask', 'n']]],
   ['s_bonus', [['bonusIsCost', 'b'], ['notifyBonusEmail', 'b']]],
@@ -1201,6 +1251,11 @@ function agendaItems() {
     const ptsKey = { 'FEEDBACK': 'ptsFeedback', 'WIN-BACK': 'ptsWinback', 'RECONNECT': 'ptsWinback', 'PROSPECT': 'ptsProspect' }[f.type] || 'ptsTask';
     out.push({ due: String(f.due).slice(0, 10), kind: f.type, label: T('ag_' + String(f.type).toLowerCase().replace('win-back', 'winback')), client: f.clientName, clientId: f.clientId, phone: f.phone, text: text, note: [f.bought, f.note, f.status === 'NO ANSWER' ? '📵 ' + st('NO ANSWER') : ''].filter(Boolean).join(' · '), pts: pts[ptsKey], fu: f.id, extra: f.type === 'FEEDBACK' ? pts.ptsTestimonial : 0 });
   });
+  if (r === 'marketing') {
+    (d.prospectActs || []).filter(a => a.status === 'PLANNED' && a.userId === me).forEach(a => { const x = (d.prospects || []).find(p => p.id === a.prospectId) || {}; out.push({ due: String(a.scheduledFor).slice(0, 10), kind: 'PROSPECT', label: (a.kind === 'BOOKING' ? '📌 ' + T('pr_booking') : T('pr_followup')) + ' · ' + String(a.scheduledFor).slice(11, 16), prospect: a.prospectId, prospectName: a.prospectName, act: a.id, phone: x.phone, note: a.note }); });
+    const fresh = (d.prospects || []).filter(p => p.status === 'NEW' && !(d.prospectActs || []).some(a => a.prospectId === p.id && a.status === 'PLANNED'));
+    if (fresh.length) out.push({ due: t, kind: 'PROSPECT', label: T('pr_notContactedYet') + ' (' + fresh.length + ')', page: 'prospects' });
+  }
   if (r !== 'admin' && can('invoices')) d.invoices.filter(i => i.sellerId === me && !i.sentAt).forEach(i => out.push({ due: i.date, kind: 'INVOICE', label: T('ag_invoice') + ' ' + i.id, client: i.clientName, clientId: i.clientId, phone: i.phone, text: tpl('waInvoice', { name: i.clientName, invoice: i.id, total: money(i.total), paid: money(i.paid), balance: money(i.balance) }), note: money(i.total), pts: pts.ptsInvoiceSent, inv: i.id }));
   if (r !== 'admin' && can('debts')) d.debts.filter(x => x.sellerId === me && x.days >= 3).forEach(x => out.push({ due: addDays(x.date, 3), kind: 'DEBT', label: T('ag_debt') + ' · ' + money(x.balance), client: x.clientName, clientId: x.clientId, phone: x.phone, text: tpl('waDebt', { name: x.clientName, invoice: x.invoiceId, balance: money(x.balance) }), note: x.invoiceId + ' · ' + st(x.priority), pts: pts.ptsDebt, pay: x.invoiceId }));
   if (r === 'admin') (d.deliveries || []).forEach(i => out.push({ due: i.date, kind: 'DELIVER', label: T('ag_deliver') + ' ' + i.id, client: i.clientName, clientId: i.clientId, phone: i.phone, phone2: i.phone2, text: tpl('waDelivery', { name: i.clientName, invoice: i.id, address: i.address, balance: money(i.balance), items: d.lines.filter(l => l.invoiceId === i.id).map(l => l.productName + ' x' + l.qty).join(', ') }), note: '📍 ' + i.address + (i.balance > 0 ? ' · ' + T('balance') + ' ' + money(i.balance) : ''), dlv: i.id }));
@@ -1213,12 +1268,13 @@ PAGE.agenda = function () {
   const buckets = [['overdue', x => x.due < t], ['today', x => x.due === t], ['tomorrow', x => x.due === addDays(t, 1)], ['thisWeekA', x => x.due > addDays(t, 1) && x.due <= addDays(t, 7)], ['later', x => x.due > addDays(t, 7)]];
   const icon = { FEEDBACK: '💬', 'WIN-BACK': '🔁', RECONNECT: '🤝', PROSPECT: '🎯', CUSTOM: '📞', INVOICE: '📤', DEBT: '💰', DELIVER: '🚚', ORDER: '📦' };
   const row = x => '<tr><td style="width:34px;font-size:18px">' + (icon[x.kind] || '•') + '</td><td><div class="b">' + esc(x.label) + (x.pts ? ' <span class="pill p-ok">' + T('ag_pts', x.pts) + '</span>' : '') + (x.extra ? ' <span class="pill p-acc">⭐ ' + T('testimonial') + ' +' + x.extra + '</span>' : '') + '</div>' +
-    (x.client ? '<div><a href="#" data-act="client" data-id="' + esc(x.clientId) + '">' + esc(x.client) + '</a> <span class="mut sm">' + esc(x.phone || '') + '</span></div>' : '') + (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') + '</td>' +
+    (x.client ? '<div><a href="#" data-act="client" data-id="' + esc(x.clientId) + '">' + esc(x.client) + '</a> <span class="mut sm">' + esc(x.phone || '') + '</span></div>' : '') + (x.prospect ? '<div><a href="#" data-act="prOpen" data-id="' + esc(x.prospect) + '">🎯 ' + esc(x.prospectName) + '</a> <span class="mut sm">' + esc(x.phone || '') + '</span></div>' : '') + (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') + '</td>' +
     '<td class="mut sm" style="white-space:nowrap">' + fd(x.due) + '</td><td class="row" style="justify-content:flex-end">' + (x.phone ? wa(x.phone, x.text, 'WhatsApp') + telLink(x.phone) + telLink(x.phone2) : '') +
     (x.fu ? ' <button class="btn sm" data-act="agNo" data-id="' + x.fu + '">📵</button><button class="btn sm acc" data-act="agDone" data-id="' + x.fu + '">' + T('doneBtn') + '</button>' : '') +
     (x.inv ? ' <button class="btn sm acc" data-act="quickSent" data-id="' + esc(x.inv) + '">✔ ' + T('markSent') + '</button>' : '') +
     (x.pay ? ' <button class="btn sm acc" data-act="pay" data-id="' + esc(x.pay) + '">💵</button>' : '') +
-    (x.dlv ? ' <button class="btn sm" data-act="dlv" data-s="ON THE WAY" data-id="' + esc(x.dlv) + '">🛵</button><button class="btn sm acc" data-act="dlv" data-s="DELIVERED" data-id="' + esc(x.dlv) + '">' + T('markDelivered') + '</button>' : '') +
+    (x.dlv ? ' <button class="btn sm" data-act="go" data-p="deliveries">🛵 ' + T('assignRider') + '</button>' : '') +
+    (x.act ? ' <button class="btn sm acc" data-act="prOut" data-id="' + esc(x.prospect) + '" data-a="' + esc(x.act) + '">' + T('pr_logIt') + '</button>' : '') +
     (x.page ? ' <button class="btn sm" data-act="go" data-p="' + x.page + '">' + T('goBtn') + '</button>' : '') + '</td></tr>';
   let h = '<p class="mut" style="margin-top:0"><b>' + T('focus_' + (['admin', 'sales', 'marketing', 'staff'].indexOf(d.user.role) >= 0 ? d.user.role : 'sales')) + '</b></p>';
   if (!isAdmin()) h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('⭐ ' + T('pointsToday'), intf(P.today || 0), '', 'ok') + kpi(T('pointsWeek'), intf(P.week || 0)) + kpi(T('pointsMonth'), intf(P.month || 0)) + kpi(T('rank'), P.rank ? '#' + P.rank + ' / ' + P.players : '-') + '</div>';
@@ -1249,7 +1305,7 @@ AFTER.decide = async function () {
 };
 
 // ---------- DELIVERIES (admin)
-PAGE.deliveries = function () {
+function deliveriesListPage() {
   const d = S.d, list = d.deliveries || [];
   const owed = list.reduce((a, i) => a + n0(i.balance), 0);
   const done = d.invoices.filter(i => i.deliveryStatus === 'DELIVERED' && i.delivery !== 'PICKUP' && i.deliveredBy !== 'import').sort((a, b) => String(a.deliveredAt) < String(b.deliveredAt) ? 1 : -1).slice(0, 20);
@@ -1386,7 +1442,7 @@ function drawIssue() {
 // ---------- STOCK with tabs
 PAGE.stock = function () {
   const f = S.f.st || (S.f.st = { tab: 'office' });
-  const tabs = [['office', T('t_office')], ['reorder', T('t_reorder')]].concat(isAdmin() ? [['agents', T('t_agentStock')], ['po', T('t_po')]] : []);
+  const tabs = [['office', T('t_office')], ['reorder', T('t_reorder')]].concat(isAdmin() ? [['agents', T('t_agentStock')], ['po', T('t_po')]] : [['po', T('t_poReceive')]]);
   if (!tabs.some(t => t[0] === f.tab)) f.tab = 'office';
   const chips = '<div class="chips">' + tabs.map(t => '<button data-act="stTab" data-v="' + t[0] + '" class="' + (f.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
   if (f.tab === 'office') return chips + stockOffice();
@@ -1411,7 +1467,7 @@ async function stockAgents() {
       const rows = x.rows.filter(y => !f.product || y.productId === f.product);
       if (!rows.length) return;
       const a = r.agents.find(z => z.id === x.agentId);
-      h += card('🧑‍💼 ' + esc(a.name) + ' <span class="sub">' + esc(a.code) + ' · ' + esc(a.region || '') + '</span> ' + pill(a.status), table([T('product'), '>' + T('qtyIssued'), '>' + T('received'), '>' + T('soldL'), '>' + T('returnedL'), '>' + T('remaining'), '>' + T('valueSell'), '>' + T('valueCost'), '>' + T('salesValue'), '>' + T('commissionL'), T('lastMove')], rows.map(y => '<tr><td class="b">' + esc(y.productName) + '</td><td class="num">' + y.issued + '</td><td class="num">' + y.confirmed + (y.transit ? ' <span class="warn">(+' + y.transit + ')</span>' : '') + (y.disputed ? ' <span class="bad">(±' + y.disputed + ')</span>' : '') + '</td><td class="num">' + y.sold + '</td><td class="num">' + y.returned + (y.pendingReturn ? ' <span class="warn">(↩' + y.pendingReturn + ')</span>' : '') + '</td><td class="num b">' + y.held + '</td><td class="num">' + money(y.value) + '</td><td class="num mut">' + money(y.costValue) + '</td><td class="num">' + money(y.salesValue) + '</td><td class="num ok">' + money(y.commission) + '</td><td class="sm">' + esc(y.last) + '</td></tr>')), '<button class="btn sm" data-act="agentOpen" data-id="' + a.id + '">' + T('openStatement') + '</button>');
+      h += card('🧑‍💼 ' + esc(a.name) + ' <span class="sub">' + esc(a.code) + ' · ' + esc(a.region || '') + '</span> ' + pill(a.status), table([T('product'), '>' + T('qtyIssued'), '>' + T('received'), '>' + T('soldL'), '>' + T('returnedL'), '>' + T('remaining'), '>' + T('valueSell'), '>' + T('valueCost'), '>' + T('salesValue'), '>' + T('commissionL'), T('lastMove')], rows.map(y => '<tr><td class="b">' + esc(y.productName) + '</td><td class="num">' + y.issued + '</td><td class="num">' + y.confirmed + (y.transit ? ' <span class="warn">(+' + y.transit + ')</span>' : '') + (y.disputed ? ' <span class="bad">(±' + y.disputed + ')</span>' : '') + '</td><td class="num">' + y.sold + '</td><td class="num">' + y.returned + (y.pendingReturn ? ' <span class="warn">(↩' + y.pendingReturn + ')</span>' : '') + '</td><td class="num b">' + y.held + '</td><td class="num">' + money(y.value) + '</td><td class="num mut">' + money(y.costValue) + '</td><td class="num">' + money(y.salesValue) + '</td><td class="num ok">' + money(y.commission) + '</td><td class="sm">' + esc(y.last) + (y.held > 0 ? ' <button class="btn sm" title="' + T('recallBtn') + '" data-act="recall" data-a="' + a.id + '" data-p="' + y.productId + '" data-n="' + esc(y.productName) + '" data-max="' + y.held + '">↩️</button>' : '') + '</td></tr>')), '<button class="btn sm" data-act="agentOpen" data-id="' + a.id + '">' + T('openStatement') + '</button>');
     });
     const asg = r.assignments.filter(x => (!f.agent || x.agentId === f.agent) && (!f.product || x.productId === f.product) && (!f.status || x.status === f.status));
     h += card('📋 ' + T('assignments'), table([T('date'), 'ID', T('agents'), T('product'), '>' + T('qtyIssued'), '>' + T('qtyConfirmed'), '>' + T('price'), '>' + T('rate'), T('issuedBy'), T('status'), ''], asg.map(x => '<tr><td class="sm">' + esc(x.date) + '</td><td class="mut">' + esc(x.id) + '</td><td>' + esc(x.agentName) + '</td><td>' + esc(x.productName) + '</td><td class="num">' + x.qtyIssued + '</td><td class="num ' + (x.status === 'DISCREPANCY' || x.status === 'REJECTED' ? 'bad b' : '') + '">' + (x.status === 'AWAITING' ? '—' : x.qtyConfirmed) + '</td><td class="num">' + money(x.price) + '</td><td class="num">' + x.commissionPct + '%</td><td class="mut">' + esc(x.issuedBy) + '</td><td>' + pill(x.status) + (x.agentNote ? '<div class="sub">' + esc(x.agentNote) + '</div>' : '') + (x.resolution ? '<div class="sub">' + esc(T('res_' + x.resolution)) + '</div>' : '') + '</td><td>' +
@@ -1426,6 +1482,7 @@ async function stockAgents() {
 async function stockPO() {
   try {
     const r = await api('purchases'); S.pu = r;
+    if (r.receiveOnly) { $('#st_body').className = ''; $('#st_body').innerHTML = card('📥 ' + T('t_poReceive'), '<div class="sub" style="margin-bottom:8px">' + T('poReceiveHelp') + '</div>' + table(['ID', T('date'), T('supplier'), T('expectedDate'), T('status'), ''], r.pos.map(po => '<tr><td class="b">' + esc(po.id) + '</td><td class="sm">' + esc(po.date) + '</td><td>' + esc(po.supplierName) + '<div class="sub">' + r.lines.filter(l => l.poId === po.id).map(l => esc(l.productName) + ' ' + l.qtyReceived + '/' + l.qtyOrdered).join(' · ') + '</div></td><td>' + fd(po.expectedDate) + '</td><td>' + pill(po.status) + '</td><td><button class="btn sm acc" data-act="poReceive" data-id="' + po.id + '">📥 ' + T('receiveBtn') + '</button></td></tr>'), T('poNothing'))); return; }
     let h = '<div class="row" style="margin-bottom:12px"><button class="btn pri" data-act="poNew">' + T('newPO') + '</button><button class="btn" data-act="supNew">' + T('addSupplier') + '</button></div>';
     h += card('🧾 ' + T('t_po'), table(['ID', T('date'), T('supplier'), T('expectedDate'), '>' + T('total'), '>' + T('paidL'), T('status'), ''], r.pos.map(po => {
       const lines = r.lines.filter(l => l.poId === po.id);
@@ -1471,8 +1528,9 @@ AFTER.finance = async function () {
     S.clockOffset = r.nowMs - Date.now();
     let h = card('🏦 ' + T('cashFlow'), '<div class="grid g4">' + kpi(T('totalSales'), money(r.totalSales)) + kpi(T('paymentsCollected'), money(r.paymentsCollected)) + kpi(T('companyConfirmed'), money(r.companyConfirmed), '', 'ok') + kpi(T('pendingVerification'), money(r.pendingVerification), '', r.pendingVerification ? 'warn' : '') +
       kpi(T('heldByAgents'), money(r.heldByAgents), T('awaitingAdmin') + ': ' + money(r.awaitingConfirmation), 'warn') + kpi(T('remittedConfirmed'), money(r.remittedConfirmed), r.settlements ? st('SETTLEMENT') + ': ' + money(r.settlements) : '') + kpi(T('overdueAmt'), money(r.overdue), '', r.overdue ? 'bad' : 'ok') + kpi(T('customerDebt'), money(r.customerDebt)) +
-      kpi(T('commEarned'), money(r.commissionEarned), T('commPending') + ': ' + money(r.commissionPending)) + kpi(T('commPaid'), money(r.commissionPaid)) + kpi(T('commPayable'), money(r.commissionPayable), '', 'ok') + kpi(T('revenueAfterCommission'), money(r.revenueAfterCommission)) + '</div>' +
-      '<div class="alert a-blue" style="margin-top:12px">💡 ' + T('cashAvailable') + ': <b>' + money(r.cashAvailable) + '</b> = ' + T('openingCash').toLowerCase() + ' ' + money(r.openingCash) + ' + ' + T('companyConfirmed').toLowerCase() + ' ' + money(r.companyConfirmed) + ' − ' + T('allExp').toLowerCase() + ' ' + money(r.expensesPaid) + ' − ' + T('commPaid').toLowerCase() + '</div>');
+      kpi(T('commEarned'), money(r.commissionEarned), T('commPending') + ': ' + money(r.commissionPending)) + kpi(T('commPaid'), money(r.commissionPaid)) + kpi(T('commPayable'), money(r.commissionPayable), r.commissionPayable < 0 ? T('commNegHelp') : '', r.commissionPayable < 0 ? 'bad' : 'ok') + kpi(T('revenueAfterCommission'), money(r.revenueAfterCommission)) + '</div>' +
+      '<div class="alert a-blue" style="margin-top:12px">💡 ' + T('cashAvailable') + ': <b>' + money(r.cashAvailable) + '</b> = ' + T('openingCash').toLowerCase() + ' ' + money(r.openingCash) + ' + ' + T('companyConfirmed').toLowerCase() + ' ' + money(r.companyConfirmed) + ' − ' + T('allExp').toLowerCase() + ' ' + money(r.expensesPaid) + ' − ' + T('commPaid').toLowerCase() + ' ' + money(r.commissionPaid) + ' − ' + T('refundsPaidL') + ' ' + money(r.refundsPaid) + ' − ' + T('riderFeesPaidL') + ' ' + money(r.riderFeesPaid) + '</div>');
+    if ((r.refundsDue || []).length) h += card('↩️ ' + T('refundsDue') + ' <span class="pill p-warn">' + r.refundsDue.length + '</span>', table([T('date'), T('invoice'), T('client'), '>' + T('amount'), T('rf_from'), ''], r.refundsDue.map(x => '<tr><td class="sm">' + esc(x.createdAt) + '</td><td>' + esc(x.invoiceId) + '</td><td>' + esc(x.clientName) + '</td><td class="num b">' + money(x.amount) + '</td><td>' + (x.source === 'COMPANY' ? '🏦 ' + T('rf_company') : '👤 ' + esc(x.holderName)) + (x.note === 'TRANSFER_UNVERIFIED' ? '<div class="sub">' + T('rf_unverified') + '</div>' : '') + '</td><td><button class="btn sm acc" data-act="rfDone" data-id="' + x.id + '">' + T('rf_doneBtn') + '</button></td></tr>')));
     if (r.toVerify.length) h += card('🏦 ' + T('paymentsToVerify') + ' <span class="pill p-bad">' + r.toVerify.length + '</span>', table([T('receivedAt'), 'ID', T('invoice'), T('client'), T('seller'), '>' + T('amount'), T('method'), T('reference'), ''], r.toVerify.map(x => '<tr><td class="sm">' + esc(x.receivedAt) + '</td><td class="mut">' + esc(x.id) + '</td><td>' + esc(x.invoiceId) + '</td><td>' + esc(x.clientName) + '</td><td>' + esc(x.sellerName) + '</td><td class="num b">' + money(x.amount) + '</td><td>' + esc(x.method) + '</td><td>' + esc(x.reference) + (x.proofUrl ? ' <a class="wa" target="_blank" href="' + esc(x.proofUrl) + '">📎</a>' : '') + '</td><td class="row"><button class="btn sm acc" data-act="payVerify" data-ok="1" data-id="' + x.id + '">' + T('verifyBtn') + '</button><button class="btn sm bad" data-act="payVerify" data-id="' + x.id + '">' + T('payNotArrived') + '</button></td></tr>')));
     if (r.remitsToConfirm.length) h += card('💵 ' + T('remitsToConfirm') + ' <span class="pill p-warn">' + r.remitsToConfirm.length + '</span>', table([T('submittedAt'), 'ID', T('agents'), '>' + T('amount'), T('method'), T('reference'), T('deadline'), ''], r.remitsToConfirm.map(x => '<tr><td class="sm">' + esc(x.submittedAt) + '</td><td class="mut">' + esc(x.id) + '</td><td class="b">' + esc(x.agentName) + '<div class="sub">' + T('held') + ': ' + money(x.agentHeld) + '</div></td><td class="num b">' + money(x.amount) + '</td><td>' + esc(x.method) + '</td><td>' + esc(x.reference) + (x.proofUrl ? ' <a class="wa" target="_blank" href="' + esc(x.proofUrl) + '">📎</a>' : '') + '</td><td class="sm">' + esc(x.firstDeadline) + (x.firstDeadline ? '<div class="sub ' + (x.late ? 'bad' : 'ok') + '">' + (x.late ? T('lateSubmit') : T('onTimeSubmit')) + '</div>' : '') + '</td><td class="row"><button class="btn sm acc" data-act="remitConfirm" data-ok="1" data-id="' + x.id + '">' + T('confirmRemit') + '</button><button class="btn sm bad" data-act="remitConfirm" data-id="' + x.id + '">' + T('disputeRemit') + '</button></td></tr>')));
     if (r.overdueList.length) h += card('⏰ ' + T('overdueRemits'), table([T('agents'), T('invoice'), T('client'), '>' + T('outstanding'), T('receivedAt'), T('deadline'), T('timeLeft')], r.overdueList.map(x => '<tr class="click" data-act="agentOpen" data-id="' + x.holderId + '"><td class="b">' + esc(x.holderName) + '</td><td>' + esc(x.invoiceId) + '</td><td>' + esc(x.clientName) + '</td><td class="num bad b">' + money(x.outstanding - x.covered) + '</td><td class="sm">' + esc(x.receivedAt) + '</td><td class="sm">' + esc(x.deadline) + '</td><td>' + countdown(x.deadline) + '</td></tr>')));
@@ -1489,7 +1547,6 @@ AFTER.finance = async function () {
 };
 
 // ---------- DELIVERIES: orders to authorize first
-const _deliveriesPage = PAGE.deliveries;
 PAGE.deliveries = function () {
   const list = S.d.pendingOrders || [];
   const rows = list.map(i => {
@@ -1498,7 +1555,7 @@ PAGE.deliveries = function () {
     return '<tr><td class="b click" data-act="inv" data-id="' + esc(i.id) + '">' + esc(i.id) + '</td><td>' + fd(i.date) + '</td><td class="b">' + esc(i.clientName) + '<div class="sub">' + esc(items) + '</div></td><td>' + esc(i.address) + '</td><td>' + esc(i.sellerName) + '</td><td class="num">' + money(i.total) + '<div class="sub">' + T('paid') + ' ' + money(i.paid) + '</div></td><td>' + (i.payDest ? pill(i.payDest) : '—') + (i.payPending ? '<div>' + pill('PENDING') + '</div>' : '') + '</td><td class="row">' +
       (i.payPending ? '<button class="btn sm" data-act="go" data-p="finance">🏦 ' + T('paymentsToVerify') + '</button>' : '<button class="btn sm acc" data-act="authorize" data-id="' + esc(i.id) + '">✔ ' + T('authorizeBtn') + '</button>') + '<button class="btn sm bad" data-act="voidInv" data-id="' + esc(i.id) + '">✕</button></td></tr>';
   });
-  return card('🛂 ' + T('toAuthorize') + ' <span class="pill p-warn">' + list.length + '</span>', table([T('invoice'), T('date'), T('client'), T('address'), T('seller'), '>' + T('total'), T('payStatus'), ''], rows, T('allDelivered'))) + _deliveriesPage();
+  return card('🛂 ' + T('toAuthorize') + ' <span class="pill p-warn">' + list.length + '</span>', table([T('invoice'), T('date'), T('client'), T('address'), T('seller'), '>' + T('total'), T('payStatus'), ''], rows, T('allDelivered'))) + deliveriesListPage();
 };
 // ============================================================ v4 RIDERS UI
 function isRiderU() { return S.d.user.role === 'rider'; }
@@ -1573,12 +1630,18 @@ function notifLine(n, cls) {
   }
   return '<div class="alert ' + (cls || 'a-blue') + '">' + esc(I18N['nt_' + n.type] ? T('nt_' + n.type) : String(n.type || '').replace(/_/g, ' ').toLowerCase()) + ' · ' + esc(n.message) + ' <span class="sub">' + esc(n.date) + '</span></div>';
 }
+/** #2 Refunds this person has to give back (they hold the money, or they made the sale). */
+function refundsBlock() {
+  const due = (S.d.myRefunds || []).filter(r => r.status === 'DUE' && !isAdmin());
+  if (!due.length) return '';
+  return card('↩️ ' + T('refundsToDo') + ' <span class="pill p-warn">' + due.length + '</span>', due.map(r => '<div class="alert a-warn" style="border:1px solid var(--line)"><b>' + esc(r.clientName) + '</b> · ' + money(r.amount) + ' · ' + esc(r.invoiceId) + '<div class="sub">' + (r.source === 'COMPANY' ? T('rf_companyHelp') : T('rf_holderHelp')) + '</div><button class="btn sm acc" style="margin-top:6px" data-act="rfDone" data-id="' + r.id + '">' + T('rf_doneBtn') + '</button></div>').join(''));
+}
 /** Home reminder: the 3 newest unread + a link to the Notifications page. */
 function notifMine() {
   const un = allNotifs().filter(isUnread);
-  if (!un.length) return '';
+  if (!un.length) return refundsBlock();
   return '<div class="card" style="border:2px solid #f59e0b;padding:12px 14px"><div class="row" style="justify-content:space-between"><b>🔔 ' + T('nf_new', un.length) + '</b><button class="btn sm pri" data-act="go" data-p="notifications">' + T('nf_seeAll') + '</button></div>' +
-    un.slice(0, 3).map(n => '<div class="sub" style="margin-top:6px">' + nfIcon(n) + ' ' + esc(nfTitle(n)) + ' · ' + esc(String(n.date).slice(11, 16)) + '</div>').join('') + '</div>';
+    un.slice(0, 3).map(n => '<div class="sub" style="margin-top:6px">' + nfIcon(n) + ' ' + esc(nfTitle(n)) + ' · ' + esc(String(n.date).slice(11, 16)) + '</div>').join('') + '</div>' + refundsBlock();
 }
 function riderOptions(sel) { return opts((S.d.ridersLite || []).map(r => ({ v: r.id, l: r.name + ' · ' + (r.quartier || '') + ' · ' + T('riderLoad', r.today, r.active) })), sel || '', '—'); }
 function assignModal(invId) {
@@ -1698,70 +1761,213 @@ function nfMarkLocal(ids) {
 async function nfSave(ids) { try { await api('readOne', { ids: [].concat(ids) }, true); } catch (e) { toast(errMsg(e)); } }
 
 
-// ============================================================ PROSPECTS (marketers)
-const PR_OPEN = ['NEW', 'CONTACTED', 'INTERESTED'];
-function prDue(x) { return PR_OPEN.indexOf(x.status) >= 0 && (x.status === 'NEW' || !x.nextDate || String(x.nextDate).slice(0, 10) <= today()); }
-PAGE.prospects = function () {
-  const d = S.d, all = d.prospects || [], f = S.f.pr || (S.f.pr = { tab: 'today', q: '', who: '' });
-  const m0 = today().slice(0, 8) + '01';
-  let list = all;
-  if (isAdmin() && f.who) list = list.filter(x => x.ownerId === f.who);
-  const mine = list;
-  if (f.tab === 'today') list = list.filter(prDue);
-  else if (f.tab === 'open') list = list.filter(x => PR_OPEN.indexOf(x.status) >= 0);
-  else if (f.tab === 'won') list = list.filter(x => x.status === 'WON');
-  else if (f.tab === 'closed') list = list.filter(x => x.status === 'LOST' || x.status === 'NOT_INTERESTED');
-  if (f.q) { const q = f.q.toLowerCase(); list = list.filter(x => (x.name + ' ' + x.phone + ' ' + x.handle + ' ' + x.note).toLowerCase().indexOf(q) >= 0); }
-  list = list.slice().sort((a, b) => String(a.nextDate || '9') < String(b.nextDate || '9') ? -1 : 1);
-  const wonM = mine.filter(x => x.status === 'WON' && String(x.wonAt).slice(0, 10) >= m0);
-  const closedAll = mine.filter(x => ['WON', 'LOST', 'NOT_INTERESTED'].indexOf(x.status) >= 0).length;
-  let h = '<div class="grid g4" style="margin-bottom:16px">' + kpi(T('pr_kToday'), mine.filter(prDue).length, '', 'bad') + kpi(T('pr_kOpen'), mine.filter(x => PR_OPEN.indexOf(x.status) >= 0).length) +
-    kpi(T('pr_kWon'), wonM.length, money(wonM.reduce((a, x) => a + n0(x.wonAmount), 0)), 'ok') + kpi(T('pr_kRate'), closedAll ? Math.round(100 * mine.filter(x => x.status === 'WON').length / closedAll) + '%' : '—') + '</div>';
-  if (isAdmin() && (d.prospectStats || []).length) h += card('👥 ' + T('pr_team'), table([T('pr_owner'), '>' + T('pr_added'), '>' + T('pr_kToday'), '>' + T('pr_kOpen'), '>' + st('CONTACTED'), '>' + T('pr_t_won'), '>' + T('pr_amount'), '>' + st('LOST')],
-    d.prospectStats.map(r => '<tr class="click" data-act="prWho" data-v="' + esc(r.userId) + '"><td class="b">' + esc(r.name) + '</td><td class="num">' + r.added + '</td><td class="num ' + (r.toCall ? 'bad b' : '') + '">' + r.toCall + '</td><td class="num">' + r.open + '</td><td class="num">' + r.contacted + '</td><td class="num ok b">' + r.won + '</td><td class="num">' + money(r.wonAmount) + '</td><td class="num">' + r.lost + '</td></tr>')));
-  h += '<div class="row" style="margin-bottom:12px;justify-content:space-between"><div class="chips" style="margin:0">' + [['today', T('pr_t_today'), mine.filter(prDue).length], ['open', T('pr_t_open')], ['won', T('pr_t_won')], ['closed', T('pr_t_closed')], ['all', T('pr_t_all'), mine.length]].map(x => '<button data-act="prTab" data-v="' + x[0] + '" class="' + (f.tab === x[0] ? 'on' : '') + '">' + x[1] + (x[2] !== undefined ? ' (' + x[2] + ')' : '') + '</button>').join('') + '</div>' +
-    '<div class="row"><input class="in" id="pr_q" placeholder="' + T('pr_search') + '" value="' + esc(f.q) + '" style="min-width:200px"><button class="btn acc" data-act="prNew">' + T('pr_add') + '</button></div></div>';
-  if (isAdmin() && f.who) h += '<div class="alert a-blue">👤 ' + esc(userName(f.who)) + ' <button class="btn sm" data-act="prWho" data-v="">✕ ' + T('all') + '</button></div>';
-  if (!list.length) return h + '<div class="card empty">' + T('pr_none') + '</div>';
-  return h + list.slice(0, 300).map(prCard).join('');
-};
-AFTER.prospects = function () { const q = $('#pr_q'); if (q) { q.addEventListener('input', () => { clearTimeout(S._prq); S._prq = setTimeout(() => { S.f.pr.q = q.value; go('prospects'); const n = $('#pr_q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300); }); } };
-function prCard(x) {
-  const open = PR_OPEN.indexOf(x.status) >= 0, late = prDue(x) && x.status !== 'NEW';
-  const lastNote = String(x.history || '').split('\n').filter(Boolean).slice(-1)[0] || '';
-  let b = '';
-  if (open) b = '<button class="btn sm" data-act="prSt" data-s="CONTACTED" data-id="' + x.id + '">' + T('pr_contacted') + '</button><button class="btn sm" data-act="prSt" data-s="INTERESTED" data-id="' + x.id + '">' + T('pr_interested') + '</button><button class="btn sm acc" data-act="prWin" data-id="' + x.id + '">' + T('pr_win') + '</button><button class="btn sm bad" data-act="prSt" data-s="LOST" data-id="' + x.id + '">' + T('pr_lost') + '</button>';
-  else if (x.status !== 'WON') b = '<button class="btn sm" data-act="prSt" data-s="CONTACTED" data-id="' + x.id + '">' + T('pr_reopen') + '</button>';
-  else b = '<button class="btn sm" data-act="inv" data-id="' + esc(x.invoiceId) + '">🧾 ' + esc(x.invoiceId) + '</button><button class="btn sm" data-act="client" data-id="' + esc(x.clientId) + '">👤 ' + T('client') + '</button>';
-  const tone = x.status === 'WON' ? '#047857' : x.status === 'INTERESTED' ? '#f59e0b' : open ? (late ? '#dc2626' : '#1d4ed8') : '#9ca3af';
-  return '<div class="card" style="padding:12px 14px;margin-bottom:8px;border-left:5px solid ' + tone + ';border-radius:0 12px 12px 0">' +
-    '<div class="row" style="justify-content:space-between"><div><b style="font-size:15px">' + esc(x.name) + '</b> ' + pill(x.status) + (isAdmin() ? ' <span class="pill">👤 ' + esc(x.ownerName) + '</span>' : '') + '</div>' +
-    '<div class="row">' + (x.phone ? waBtn(x.phone, '') + telBtn(x.phone) : '') + '<button class="btn sm" data-act="prEdit" data-id="' + x.id + '">✏️</button></div></div>' +
-    '<div class="sub" style="margin-top:4px">' + [x.phone, x.handle, x.channel].filter(Boolean).map(esc).join(' · ') + '</div>' +
-    (x.note ? '<div class="sm" style="margin-top:4px">📝 ' + esc(x.note) + '</div>' : '') +
-    '<div class="sub" style="margin-top:4px">' + (open && x.nextDate ? '<span class="' + (late ? 'bad b' : '') + '">📅 ' + T('pr_next') + ': ' + fd(String(x.nextDate).slice(0, 10)) + '</span> · ' : '') + T('pr_contacts') + ': ' + n0(x.contacts) + (x.lastContactAt ? ' · ' + T('pr_last') + ': ' + esc(String(x.lastContactAt).slice(0, 16)) : '') + (x.status === 'WON' ? ' · <b class="ok">' + money(x.wonAmount) + '</b>' : '') + (x.lostReason ? ' · <span class="bad">' + esc(x.lostReason) + '</span>' : '') + '</div>' +
-    (lastNote ? '<div class="sub" style="margin-top:2px;opacity:.8">🕑 ' + esc(lastNote) + '</div>' : '') +
-    '<div class="row" style="margin-top:8px;gap:6px">' + b + '</div></div>';
+// ============================================================ PROSPECTING
+// Marketer = execution (agenda, prospects, own performance). Admin = supervision (team, comparison, problems, reassign).
+const PR_OPEN = ['NEW', 'CONTACTED', 'NO_RESPONSE', 'INTERESTED', 'FOLLOW_UP', 'NEGOTIATING'];
+const PR_ALL = ['NEW', 'CONTACTED', 'NO_RESPONSE', 'INTERESTED', 'FOLLOW_UP', 'NEGOTIATING', 'WON', 'LOST', 'NOT_INTERESTED'];
+const PR_CHANNELS = ['WhatsApp', 'Call', 'SMS', 'TikTok DM', 'Instagram DM', 'Facebook / Messenger', 'In person', 'Other'];
+function prActs(pid) { return (S.d.prospectActs || []).filter(a => !pid || a.prospectId === pid); }
+function prPlanned(pid) { return prActs(pid).filter(a => a.status === 'PLANNED'); }
+function prDue(x) { return PR_OPEN.indexOf(x.status) >= 0 && (x.status === 'NEW' || (x.nextDate && String(x.nextDate).slice(0, 10) <= today())); }
+function prById(id) { return (S.d.prospects || []).find(r => r.id === id); }
+function pctf(v) { return v === null || v === undefined ? '—' : Math.round(v * 1000) / 10 + '%'; }
+function prPeriod(k) {
+  const t = today(), dow = (new Date(t + 'T12:00:00').getDay() + 6) % 7;
+  return k === 'day' ? [t, t] : k === 'week' ? [addDays(t, -dow), t] : k === 'year' ? [t.slice(0, 4) + '-01-01', t] : [t.slice(0, 8) + '01', t];
 }
-function prModal(id) {
-  const x = id ? (S.d.prospects || []).find(r => r.id === id) : {};
+async function prLoadPerf() {
+  const f = S.f.pr, [a, b] = prPeriod(f.period || 'month');
+  if (f.period === 'month' || !f.period) { S.prPerf = S.d.prospectPerf; return; }
+  S.prPerf = await api('prospectPerf', { from: a, to: b });
+}
+function prPeriodChips() {
+  const f = S.f.pr;
+  return '<div class="chips" style="margin:0">' + [['day', T('pr_pDay')], ['week', T('pr_pWeek')], ['month', T('pr_pMonth')], ['year', T('pr_pYear')]].map(x => '<button data-act="prPeriod" data-v="' + x[0] + '" class="' + ((f.period || 'month') === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
+}
+function prBar(done, goal) {
+  if (!goal) return '<span class="mut sm">' + T('pr_noTarget') + '</span>';
+  const p = Math.min(1, done / goal), c = p >= 1 ? 'var(--ok)' : p >= 0.7 ? '#f59e0b' : 'var(--bad)';
+  return '<div style="background:#e5e7eb;border-radius:6px;height:8px;overflow:hidden;min-width:80px"><div style="width:' + Math.round(p * 100) + '%;height:8px;background:' + c + '"></div></div><div class="sub">' + intf(done) + ' / ' + intf(goal) + ' · ' + Math.round(100 * done / goal) + '%</div>';
+}
+function prFlags(r) { return (r.flags || []).map(f => '<span class="pill p-bad" style="margin:1px">' + T('pf_' + f) + '</span>').join(''); }
+
+PAGE.prospects = function () {
+  S.f.pr = S.f.pr || { tab: isAdmin() ? 'sup' : 'agenda', list: 'todo', q: '', who: '', period: 'month' };
+  return isAdmin() ? prSupervision() : prWorkspace();
+};
+AFTER.prospects = function () {
+  const q = $('#pr_q');
+  if (q) q.addEventListener('input', () => { clearTimeout(S._prq); S._prq = setTimeout(() => { S.f.pr.q = q.value; go('prospects'); const n = $('#pr_q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300); });
+};
+
+// ---------- MARKETER WORKSPACE
+function prWorkspace() {
+  const f = S.f.pr, all = S.d.prospects || [], t = today();
+  const planned = prPlanned();
+  const overdue = planned.filter(a => String(a.scheduledFor).slice(0, 10) < t).length;
+  const todayN = planned.filter(a => String(a.scheduledFor).slice(0, 10) === t).length + all.filter(x => x.status === 'NEW').length;
+  const tabs = '<div class="chips" style="margin:0 0 14px">' + [['agenda', '📅 ' + T('pr_agenda'), overdue + todayN], ['list', '🎯 ' + T('pr_mine'), all.filter(x => PR_OPEN.indexOf(x.status) >= 0).length], ['perf', '📊 ' + T('pr_myPerf')]].map(x => '<button data-act="prTab" data-v="' + x[0] + '" class="' + (f.tab === x[0] ? 'on' : '') + '">' + x[1] + (x[2] ? ' <b>' + x[2] + '</b>' : '') + '</button>').join('') + '</div>';
+  const head = '<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut" style="margin:0"><b>' + T('pr_roleMk') + '</b></p><button class="btn acc" data-act="prNew">' + T('pr_add') + '</button></div>';
+  const body = f.tab === 'list' ? prListView(false) : f.tab === 'perf' ? prMyPerf() : prAgendaView();
+  return head + tabs + body;
+}
+/** Agenda: overdue, today (planned + not contacted), upcoming, completed. Click → prospect. */
+function prAgendaView() {
+  const t = today(), all = S.d.prospects || [], acts = prActs();
+  const planned = acts.filter(a => a.status === 'PLANNED').sort((a, b) => String(a.scheduledFor) < String(b.scheduledFor) ? -1 : 1);
+  const item = a => {
+    const x = prById(a.prospectId) || { name: a.prospectName };
+    const late = String(a.scheduledFor).slice(0, 10) < t;
+    return '<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap;align-items:flex-start;gap:10px">' +
+      '<div style="min-width:56px;text-align:center"><div class="b ' + (late ? 'bad' : '') + '">' + esc(String(a.scheduledFor).slice(11, 16) || '—') + '</div><div class="sub">' + fd(String(a.scheduledFor).slice(0, 10)) + '</div></div>' +
+      '<div style="flex:1;min-width:0"><a href="#" class="b" data-act="prOpen" data-id="' + esc(a.prospectId) + '">' + esc(x.name) + '</a> ' + (x.status ? pill(x.status) : '') + ' <span class="pill">' + (a.kind === 'BOOKING' ? '📌 ' + T('pr_booking') : '🔁 ' + T('pr_followup')) + '</span>' +
+      '<div class="sub">' + [x.phone, x.handle, a.channel].filter(Boolean).map(esc).join(' · ') + '</div>' + (a.note ? '<div class="sm">📝 ' + esc(a.note) + '</div>' : '') + (a.createdBy && a.createdBy !== S.d.user.name ? '<div class="sub">👤 ' + T('pr_givenBy') + ' ' + esc(a.createdBy) + '</div>' : '') + '</div>' +
+      '<div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end">' + (x.phone ? waBtn(x.phone, '') + telBtn(x.phone) : '') + '<button class="btn sm acc" data-act="prOut" data-id="' + esc(a.prospectId) + '" data-a="' + a.id + '">' + T('pr_logIt') + '</button><button class="btn sm" data-act="prCancelAct" data-id="' + a.id + '" title="' + T('cancel') + '">✕</button></div></div>';
+  };
+  const fresh = all.filter(x => x.status === 'NEW' && !prPlanned(x.id).length);
+  const freshItem = x => '<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap;gap:10px"><div style="min-width:56px;text-align:center">🆕</div><div style="flex:1"><a href="#" class="b" data-act="prOpen" data-id="' + x.id + '">' + esc(x.name) + '</a> ' + pill('NEW') + '<div class="sub">' + [x.phone, x.handle, x.channel].filter(Boolean).map(esc).join(' · ') + '</div></div><div class="row" style="gap:4px">' + (x.phone ? waBtn(x.phone, '') + telBtn(x.phone) : '') + '<button class="btn sm acc" data-act="prOut" data-id="' + x.id + '">' + T('pr_logIt') + '</button></div></div>';
+  const ov = planned.filter(a => String(a.scheduledFor).slice(0, 10) < t), td = planned.filter(a => String(a.scheduledFor).slice(0, 10) === t), up = planned.filter(a => String(a.scheduledFor).slice(0, 10) > t);
+  const done = acts.filter(a => a.status === 'DONE' && String(a.doneAt || a.at).slice(0, 10) >= addDays(t, -7)).sort((a, b) => String(b.at || b.doneAt) < String(a.at || a.doneAt) ? -1 : 1).slice(0, 40);
+  let h = '';
+  if (ov.length) h += card('⏰ ' + T('pr_overdue') + ' <span class="pill p-bad">' + ov.length + '</span>', ov.map(item).join(''));
+  h += card('📅 ' + T('pr_today') + ' <span class="pill p-blue">' + (td.length + fresh.length) + '</span>', (td.length || fresh.length) ? td.map(item).join('') + (fresh.length ? '<div class="sub b" style="margin-top:10px">' + T('pr_notContactedYet') + ' (' + fresh.length + ')</div>' + fresh.slice(0, 30).map(freshItem).join('') : '') : '<div class="empty">' + T('pr_nothingToday') + ' <button class="btn sm acc" data-act="prNew">' + T('pr_add') + '</button></div>');
+  if (up.length) h += card('🗓️ ' + T('pr_upcoming') + ' <span class="pill">' + up.length + '</span>', up.slice(0, 40).map(item).join(''));
+  if (done.length) h += card('✅ ' + T('pr_completed') + ' <span class="sub">(' + T('pr_last7') + ')</span>', done.map(a => '<div class="row sm" style="padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><span class="mut" style="min-width:90px">' + esc(String(a.at || a.doneAt).slice(5, 16)) + '</span><span class="pill">' + T('pk_' + a.kind) + '</span><a href="#" data-act="prOpen" data-id="' + esc(a.prospectId) + '">' + esc(a.prospectName) + '</a> ' + (a.outcome ? pill(a.outcome) : '') + ' <span class="mut">' + esc([a.channel, a.responded === 'NO' ? T('pr_noReply') : ''].filter(Boolean).join(' · ')) + '</span>' + (a.note ? ' <span>' + esc(a.note) + '</span>' : '') + '</div>').join(''));
+  return h;
+}
+/** Prospect list (marketer: own; admin: all, with owner + reassign). */
+function prListView(admin) {
+  const f = S.f.pr, t = today();
+  let list = S.d.prospects || [];
+  if (admin && f.who) list = list.filter(x => x.ownerId === f.who);
+  const groups = admin ? [['todo', T('pr_l_notContacted'), x => x.status === 'NEW'], ['wait', T('pr_l_waiting'), x => PR_OPEN.indexOf(x.status) >= 0 && x.status !== 'NEW' && !prPlanned(x.id).length], ['late', T('pr_overdue'), x => prPlanned(x.id).some(a => String(a.scheduledFor).slice(0, 10) < t)], ['open', T('pr_t_open'), x => PR_OPEN.indexOf(x.status) >= 0], ['won', T('pr_l_converted'), x => x.status === 'WON'], ['lost', T('pr_t_closed'), x => x.status === 'LOST' || x.status === 'NOT_INTERESTED'], ['all', T('pr_t_all'), () => true]]
+    : [['todo', T('pr_t_today'), prDue], ['open', T('pr_t_open'), x => PR_OPEN.indexOf(x.status) >= 0], ['hot', '🔥 ' + st('INTERESTED') + ' / ' + st('NEGOTIATING'), x => x.status === 'INTERESTED' || x.status === 'NEGOTIATING'], ['won', T('pr_t_won'), x => x.status === 'WON'], ['lost', T('pr_t_closed'), x => x.status === 'LOST' || x.status === 'NOT_INTERESTED'], ['all', T('pr_t_all'), () => true]];
+  const g = groups.find(x => x[0] === f.list) || groups[0];
+  let shown = list.filter(g[2]);
+  if (f.q) { const q = f.q.toLowerCase(); shown = shown.filter(x => (x.name + ' ' + x.phone + ' ' + x.handle + ' ' + x.note + ' ' + x.ownerName).toLowerCase().indexOf(q) >= 0); }
+  shown = shown.slice().sort((a, b) => String(a.nextDate || '9') < String(b.nextDate || '9') ? -1 : 1);
+  let h = '<div class="row" style="margin-bottom:12px;justify-content:space-between"><div class="chips" style="margin:0">' + groups.map(x => '<button data-act="prList" data-v="' + x[0] + '" class="' + (g[0] === x[0] ? 'on' : '') + '">' + x[1] + ' (' + list.filter(x[2]).length + ')</button>').join('') + '</div><input class="in" id="pr_q" placeholder="' + T('pr_search') + '" value="' + esc(f.q) + '" style="min-width:200px"></div>';
+  if (admin && f.who) h += '<div class="alert a-blue">👤 ' + esc(userName(f.who)) + ' <button class="btn sm" data-act="prWho" data-v="">✕ ' + T('all') + '</button></div>';
+  if (!shown.length) return h + '<div class="card empty">' + T('pr_none') + '</div>';
+  return h + shown.slice(0, 300).map(x => prCard(x, admin)).join('');
+}
+function prCard(x, admin) {
+  const open = PR_OPEN.indexOf(x.status) >= 0, late = prPlanned(x.id).some(a => String(a.scheduledFor).slice(0, 10) < today());
+  let b = '';
+  if (open && !admin) b = '<button class="btn sm acc" data-act="prOut" data-id="' + x.id + '">' + T('pr_logIt') + '</button><button class="btn sm" data-act="prPlan" data-id="' + x.id + '">📅 ' + T('pr_plan') + '</button><button class="btn sm" data-act="prBook" data-id="' + x.id + '">📌 ' + T('pr_booking') + '</button><button class="btn sm acc" data-act="prWin" data-id="' + x.id + '">' + T('pr_win') + '</button>';
+  else if (open && admin) b = '<button class="btn sm" data-act="prPlan" data-id="' + x.id + '">📅 ' + T('pr_assignTask') + '</button><button class="btn sm" data-act="prEdit" data-id="' + x.id + '">👤 ' + T('pr_reassign') + '</button>';
+  else if (x.status !== 'WON' && !admin) b = '<button class="btn sm" data-act="prOut" data-id="' + x.id + '">' + T('pr_reopen') + '</button>';
+  else if (x.status === 'WON') b = '<button class="btn sm" data-act="inv" data-id="' + esc(x.invoiceId) + '">🧾 ' + esc(x.invoiceId) + '</button>';
+  const tone = x.status === 'WON' ? '#047857' : (x.status === 'INTERESTED' || x.status === 'NEGOTIATING') ? '#f59e0b' : open ? (late ? '#dc2626' : x.status === 'NEW' ? '#6b7280' : '#1d4ed8') : '#9ca3af';
+  return '<div class="card" style="padding:12px 14px;margin-bottom:8px;border-left:5px solid ' + tone + ';border-radius:0 12px 12px 0">' +
+    '<div class="row" style="justify-content:space-between"><div><a href="#" class="b" style="font-size:15px" data-act="prOpen" data-id="' + x.id + '">' + esc(x.name) + '</a> ' + pill(x.status) + (admin ? ' <span class="pill">👤 ' + esc(x.ownerName) + '</span>' : '') + (num(x.bookings) ? ' <span class="pill p-acc">📌 ' + num(x.bookings) + '</span>' : '') + '</div>' +
+    '<div class="row">' + (x.phone && !admin ? waBtn(x.phone, '') + telBtn(x.phone) : '') + '<button class="btn sm" data-act="prEdit" data-id="' + x.id + '">✏️</button></div></div>' +
+    '<div class="sub" style="margin-top:4px">' + [x.phone, x.handle, x.channel ? T('pr_src') + ': ' + x.channel : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
+    (x.note ? '<div class="sm" style="margin-top:4px">📝 ' + esc(x.note) + '</div>' : '') +
+    '<div class="sub" style="margin-top:4px">' + (open && x.nextDate ? '<span class="' + (late ? 'bad b' : '') + '">📅 ' + T('pr_next') + ': ' + esc(fd(String(x.nextDate).slice(0, 10)) + ' ' + String(x.nextDate).slice(11, 16)) + '</span> · ' : (open && x.status !== 'NEW' ? '<span class="bad">' + T('pr_noNext') + '</span> · ' : '')) + T('pr_contacts') + ': ' + num(x.contacts) + (x.lastContactAt ? ' · ' + T('pr_last') + ': ' + esc(String(x.lastContactAt).slice(0, 16)) : '') + (x.status === 'WON' ? ' · <b class="ok">' + money(x.wonAmount) + '</b>' : '') + (x.lostReason ? ' · <span class="bad">' + esc(x.lostReason) + '</span>' : '') + '</div>' +
+    (b ? '<div class="row" style="margin-top:8px;gap:6px">' + b + '</div>' : '') + '</div>';
+}
+function num(v) { return Number(v) || 0; }
+/** Marketer: own numbers vs target. */
+function prMyPerf() {
+  const p = S.prPerf || S.d.prospectPerf; if (!p || !p.rows.length) return '<div class="card empty">—</div>';
+  const r = p.rows[0];
+  return '<div class="row" style="justify-content:space-between;margin-bottom:12px">' + prPeriodChips() + '<span class="sub">' + fd(p.from) + ' → ' + fd(p.to) + '</span></div>' +
+    '<div class="grid g2" style="margin-bottom:12px">' + card('🎯 ' + T('pr_monthTarget'), prBar(r.monthDone, r.monthTarget)) + card('📆 ' + T('pr_yearTarget'), prBar(r.yearDone, r.yearTarget)) + '</div>' +
+    '<div class="grid g4" style="margin-bottom:12px">' + kpi(T('pf_outreach'), intf(r.outreach), r.target ? T('pr_ofTarget', intf(r.target)) : '') + kpi(T('pf_unique'), intf(r.uniqueContacted)) + kpi(T('pf_responses'), intf(r.responses), pctf(r.responseRate)) + kpi(T('pf_noResponse'), intf(r.noResponse)) +
+    kpi(T('pf_interested'), intf(r.interested), '', 'acc') + kpi(T('pf_won'), intf(r.won), money(r.wonAmount), 'ok') + kpi(T('pf_lost'), intf(r.lost + r.notInterested), T('pf_lostSplit', r.lost, r.notInterested), 'bad') + kpi(T('pf_conv'), pctf(r.conversion), T('pf_bookings') + ': ' + intf(r.bookings)) + '</div>' +
+    (r.flags.length ? '<div class="alert a-warn">' + prFlags(r) + '</div>' : '');
+}
+
+// ---------- ADMIN SUPERVISION
+function prSupervision() {
+  const f = S.f.pr;
+  const tabs = '<div class="chips" style="margin:0 0 14px">' + [['sup', '📊 ' + T('pr_supTab')], ['list', '🗂️ ' + T('pr_allRecords')]].map(x => '<button data-act="prTab" data-v="' + x[0] + '" class="' + (f.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
+  const head = '<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut" style="margin:0"><b>' + T('pr_roleAdmin') + '</b></p><button class="btn" data-act="prNew">' + T('pr_addFor') + '</button></div>';
+  if (f.tab === 'list') return head + tabs + prListView(true);
+  const p = S.prPerf || S.d.prospectPerf; if (!p) return head + tabs;
+  const m = p.team;
+  let h = head + tabs + '<div class="row" style="justify-content:space-between;margin-bottom:12px">' + prPeriodChips() + '<span class="sub">' + fd(p.from) + ' → ' + fd(p.to) + '</span></div>';
+  h += '<div class="grid g2" style="margin-bottom:12px">' + card('🎯 ' + T('pr_teamMonth'), prBar(m.monthDone, m.monthTarget) + '<div class="sub">' + T('pr_left') + ': <b>' + intf(m.monthLeft) + '</b></div>') + card('📆 ' + T('pr_teamYear'), prBar(m.yearDone, m.yearTarget) + '<div class="sub">' + T('pr_left') + ': <b>' + intf(m.yearLeft) + '</b></div>') + '</div>';
+  h += '<div class="grid g4" style="margin-bottom:12px">' + kpi(T('pf_outreach'), intf(m.outreach), m.target ? T('pr_ofTarget', intf(m.target)) + ' · ' + pctf(m.targetPct) : '') + kpi(T('pf_unique'), intf(m.uniqueContacted)) + kpi(T('pf_responses'), intf(m.responses)) + kpi(T('pf_interested'), intf(m.interested), '', 'acc') +
+    kpi(T('pf_won'), intf(m.won), money(m.wonAmount), 'ok') + kpi(T('pf_lost'), intf(m.lost + m.notInterested), T('pf_lostSplit', m.lost, m.notInterested), 'bad') + kpi(T('pf_bookings'), intf(m.bookings)) + kpi(T('pf_conv'), pctf(m.conversion)) + '</div>';
+  // problems first
+  const alerts = [];
+  p.rows.forEach(r => (r.flags || []).forEach(fl => alerts.push('<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="pill p-bad">' + T('pf_' + fl) + '</span> <a href="#" class="b" data-act="prMk" data-id="' + r.userId + '">' + esc(r.name) + '</a> <span class="sub">' + esc(T('pfd_' + fl, r.overdue, r.notContacted, pctf(r.monthPace), pctf(r.conversion), r.uniqueContacted)) + '</span></div>')));
+  if (m.notContacted || m.overdue || m.waiting) alerts.push('<div class="row" style="padding:6px 0;gap:6px"><button class="btn sm" data-act="prJump" data-v="todo">🆕 ' + T('pr_l_notContacted') + ': ' + m.notContacted + '</button><button class="btn sm" data-act="prJump" data-v="late">⏰ ' + T('pr_overdue') + ': ' + m.overdue + '</button><button class="btn sm" data-act="prJump" data-v="wait">⏸️ ' + T('pr_l_waiting') + ': ' + m.waiting + '</button></div>');
+  if (alerts.length) h += card('🚨 ' + T('pr_attention'), alerts.join(''));
+  // comparison table, sortable
+  const sk = f.sort || 'outreach';
+  const rows = p.rows.slice().sort((a, b) => (Number(b[sk]) || 0) - (Number(a[sk]) || 0));
+  const sortBar = '<div class="chips" style="margin:0 0 8px"><span class="sub" style="align-self:center;margin-right:4px">' + T('pr_sortBy') + '</span>' + [['outreach', T('pf_outreach')], ['uniqueContacted', T('pf_unique')], ['won', T('pf_won')], ['conversion', T('pf_conv')], ['targetPct', T('pr_vsTarget')], ['overdue', T('pr_overdue')]].map(x => '<button data-act="prSort" data-v="' + x[0] + '" class="' + (sk === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
+  h += card('👥 ' + T('pr_compare'), sortBar + table([T('pr_owner'), '>' + T('pf_outreach'), T('pr_vsTarget'), '>' + T('pf_unique'), '>' + T('pf_interested'), '>' + T('pf_won'), '>' + T('pf_lost'), '>' + T('pf_noResponse'), '>' + T('pf_conv'), '>' + T('pr_overdue'), ''],
+    rows.map(r => '<tr class="click" data-act="prMk" data-id="' + r.userId + '"><td class="b" style="white-space:nowrap">' + esc(r.name) + (r.active ? '' : ' <span class="pill">' + T('inactive') + '</span>') + '<div class="sub">' + T('pr_lastAct') + ': ' + esc(r.lastActivity ? fd(String(r.lastActivity).slice(0, 10)) + ' ' + String(r.lastActivity).slice(11, 16) : '—') + '</div></td><td class="num b">' + intf(r.outreach) + '</td><td style="min-width:120px">' + prBar(r.outreach, r.target) + '</td><td class="num">' + intf(r.uniqueContacted) + '</td><td class="num">' + intf(r.interested) + '</td><td class="num ok b">' + intf(r.won) + '<div class="sub">' + money(r.wonAmount) + '</div></td><td class="num">' + intf(r.lost + r.notInterested) + '</td><td class="num">' + intf(r.noResponse) + '</td><td class="num b">' + pctf(r.conversion) + '</td><td class="num ' + (r.overdue ? 'bad b' : '') + '">' + intf(r.overdue) + '</td><td>' + prFlags(r) + '</td></tr>')) + '<div class="sub">' + T('pr_compareHelp') + '</div>');
+  return h;
+}
+/** Admin: one marketer's records and full activity history. */
+async function prMarketerModal(uid) {
+  modal('👤 ' + esc(userName(uid)), '<div class="loading">' + T('loading') + '</div>');
+  try {
+    const [a, b] = prPeriod(S.f.pr.period || 'month');
+    const d = await api('marketerDetail', { userId: uid, from: a, to: b }), r = d.perf || { flags: [] };
+    let h = '<div class="grid g4" style="margin-bottom:10px">' + kpi(T('pf_outreach'), intf(r.outreach), r.target ? T('pr_ofTarget', intf(r.target)) : '') + kpi(T('pf_unique'), intf(r.uniqueContacted)) + kpi(T('pf_won'), intf(r.won), money(r.wonAmount), 'ok') + kpi(T('pf_conv'), pctf(r.conversion)) + '</div>' + (r.flags.length ? '<div>' + prFlags(r) + '</div>' : '');
+    h += '<div class="row" style="margin:8px 0"><button class="btn sm" data-act="prWhoList" data-v="' + uid + '">🗂️ ' + T('pr_seeRecords') + ' (' + d.prospects.length + ')</button><button class="btn sm acc" data-act="prNewFor" data-v="' + uid + '">' + T('pr_addFor') + '</button></div>';
+    h += '<div class="sub b" style="margin-top:8px">' + T('pr_history') + '</div><div style="max-height:340px;overflow:auto">' + (d.acts.length ? d.acts.map(a => '<div class="row sm" style="padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><span class="mut" style="min-width:96px">' + esc(String(a.at || a.scheduledFor || a.createdAt).slice(0, 16)) + '</span><span class="pill">' + T('pk_' + a.kind) + '</span>' + (a.status === 'PLANNED' ? '<span class="pill p-blue">' + T('pr_planned') + '</span>' : a.status === 'CANCELLED' ? '<span class="pill">✕</span>' : '') + ' <a href="#" data-act="prOpen" data-id="' + esc(a.prospectId) + '">' + esc(a.prospectName) + '</a> ' + (a.outcome ? pill(a.outcome) : '') + ' <span class="mut">' + esc([a.channel, a.responded === 'NO' ? T('pr_noReply') : ''].filter(Boolean).join(' · ')) + '</span> ' + esc(a.note || '') + '</div>').join('') : '<div class="empty">—</div>') + '</div>';
+    $('#mbody').innerHTML = h;
+  } catch (e) { $('#mbody').innerHTML = '<div class="alert a-bad">' + esc(errMsg(e)) + '</div>'; }
+}
+
+// ---------- MODALS (shared)
+function prModal(id, ownerId) {
+  const x = id ? prById(id) : {};
   const mk = S.d.users.filter(u => u.role === 'marketing' && u.active).map(u => ({ v: u.id, l: u.name }));
-  modal((id ? '✏️ ' : '') + (id ? esc(x.name) : T('pr_add')),
+  modal(id ? '✏️ ' + esc(x.name) : (isAdmin() ? T('pr_addFor') : T('pr_add')),
     '<label class="f">' + T('name') + ' *<input id="pr_name" value="' + esc(x.name || '') + '"></label>' +
     '<div class="grid g2"><label class="f">' + T('waNumber') + '<input id="pr_phone" inputmode="tel" value="' + esc(x.phone || '') + '"></label><label class="f">' + T('pr_handle') + '<input id="pr_handle" placeholder="@…" value="' + esc(x.handle || '') + '"></label></div>' +
-    '<div class="grid g2"><label class="f">' + T('pr_channel') + '<select id="pr_channel">' + opts(S.d.lists.sources, x.channel || '', '—') + '</select></label><label class="f">' + T('pr_next') + '<input type="date" id="pr_next" value="' + esc(String(x.nextDate || today()).slice(0, 10)) + '"></label></div>' +
+    '<div class="grid g2"><label class="f">' + T('pr_channel') + '<select id="pr_channel">' + opts(S.d.lists.sources, x.channel || '', '—') + '</select></label><label class="f">' + T('pr_contactCh') + '<select id="pr_cch">' + opts(PR_CHANNELS, x.contactChannel || '', '—') + '</select></label></div>' +
     '<label class="f">' + T('note') + '<textarea id="pr_note" rows="2">' + esc(x.note || '') + '</textarea></label>' +
-    (isAdmin() && mk.length ? '<label class="f">' + T('pr_owner') + '<select id="pr_owner">' + opts(mk, x.ownerId || '', '—') + '</select></label>' : '') +
-    (id && x.history ? '<div class="sub b" style="margin-top:6px">' + T('dlvHistory') + '</div><div class="sub" style="white-space:pre-line;max-height:160px;overflow:auto">' + esc(x.history) + '</div>' : '') +
+    (isAdmin() ? '<label class="f">' + T('pr_owner') + ' *<select id="pr_owner">' + opts(mk, x.ownerId || ownerId || '', '—') + '</select></label>' : '') +
+    (!id && !isAdmin() ? '<details style="margin-top:6px"><summary class="b" style="cursor:pointer">' + T('pr_firstNow') + '</summary>' + prOutFields() + '</details>' : '') +
     '<div id="pr_err" class="bad sm"></div><button class="btn acc" style="width:100%;margin-top:8px" data-act="prSave" data-id="' + (id || '') + '">' + T('save') + '</button>');
+  prOutWire();
 }
-function prStatusModal(id, stt) {
-  const x = (S.d.prospects || []).find(r => r.id === id); const close = stt === 'LOST';
-  modal(esc(x.name) + ' · ' + (close ? T('pr_lost') : st(stt)),
-    (close ? '<label class="f">' + T('pr_closeAs') + '<select id="ps_st">' + opts([{ v: 'NOT_INTERESTED', l: st('NOT_INTERESTED') }, { v: 'LOST', l: st('LOST') }], 'NOT_INTERESTED') + '</select></label><label class="f">' + T('pr_reason') + '<input id="ps_reason"></label>'
-      : '<label class="f">' + T('pr_what') + '<textarea id="ps_note" rows="2"></textarea></label><label class="f">' + T('pr_next') + '<input type="date" id="ps_next" value="' + addDays(today(), stt === 'INTERESTED' ? 1 : 3) + '"></label>') +
-    '<div id="ps_err" class="bad sm"></div><button class="btn ' + (close ? 'bad' : 'acc') + '" style="width:100%;margin-top:8px" data-act="prStSave" data-s="' + stt + '" data-id="' + id + '">' + T('save') + '</button>');
+function nowLocal() { const d = new Date(); const p = n => ('0' + n).slice(-2); return today() + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function prOutFields(x) {
+  x = x || {};
+  return '<div class="grid g2"><label class="f">' + T('pr_when') + '<input type="datetime-local" id="po_at" value="' + nowLocal() + '" max="' + today() + 'T23:59"></label><label class="f">' + T('pr_contactCh') + '<select id="po_ch">' + opts(PR_CHANNELS, x.contactChannel || 'WhatsApp') + '</select></label></div>' +
+    '<label class="f">' + T('pr_result') + '<select id="po_st">' + opts(['CONTACTED', 'NO_RESPONSE', 'INTERESTED', 'FOLLOW_UP', 'NEGOTIATING', 'NOT_INTERESTED', 'LOST'].map(s => ({ v: s, l: st(s) })), x.status && x.status !== 'NEW' && PR_OPEN.indexOf(x.status) >= 0 ? x.status : 'CONTACTED') + '</select></label>' +
+    '<label class="f">' + T('pr_what') + '<textarea id="po_note" rows="2"></textarea></label>' +
+    '<label class="f" id="po_rwrap" style="display:none">' + T('pr_reason') + '<input id="po_reason"></label>' +
+    '<label class="f" id="po_nwrap">' + T('pr_nextFU') + '<input type="datetime-local" id="po_next" value="' + addDays(today(), 2) + 'T10:00"></label>';
 }
+function prOutModal(pid, actId) {
+  const x = prById(pid);
+  const a = actId ? prActs(pid).find(r => r.id === actId) : null;
+  modal('📞 ' + T('pr_logTitle') + ' · ' + esc(x.name), (a && a.note ? '<div class="alert a-blue">📅 ' + esc(String(a.scheduledFor).slice(0, 16)) + ' · ' + esc(a.note) + '</div>' : '') + prOutFields(x) +
+    '<div id="po_err" class="bad sm"></div><button class="btn acc" style="width:100%;margin-top:8px" data-act="prOutSave" data-id="' + pid + '" data-a="' + (actId || '') + '">' + T('save') + '</button>');
+  prOutWire();
+}
+function prOutWire() { const s = $('#po_st'); if (!s) return; const f = () => { const c = s.value === 'LOST' || s.value === 'NOT_INTERESTED'; $('#po_rwrap').style.display = c ? '' : 'none'; $('#po_nwrap').style.display = c ? 'none' : ''; }; s.addEventListener('change', f); f(); }
+function prOutPayload() { const stv = val('po_st'); return { at: val('po_at'), channel: val('po_ch'), status: stv, note: val('po_note'), reason: val('po_reason'), nextAt: (stv === 'LOST' || stv === 'NOT_INTERESTED') ? '' : val('po_next') }; }
+function prPlanModal(pid, booking) {
+  const x = prById(pid);
+  modal((booking ? '📌 ' + T('pr_booking') : '📅 ' + (isAdmin() ? T('pr_assignTask') : T('pr_plan'))) + ' · ' + esc(x.name),
+    (isAdmin() ? '<div class="alert a-blue">👤 ' + T('pr_taskFor') + ' <b>' + esc(x.ownerName) + '</b></div>' : '') +
+    '<label class="f">' + (booking ? T('pr_bookWhen') : T('pr_when')) + '<input type="datetime-local" id="pp_at" value="' + addDays(today(), 1) + 'T10:00"></label><label class="f">' + T('note') + '<input id="pp_note"></label>' +
+    '<div id="pp_err" class="bad sm"></div><button class="btn acc" style="width:100%;margin-top:8px" data-act="prPlanSave" data-id="' + pid + '" data-b="' + (booking ? 1 : '') + '">' + T('save') + '</button>');
+}
+/** Prospect record: details + full activity timeline. */
+function prOpenModal(pid) {
+  const x = prById(pid); if (!x) return;
+  const acts = prActs(pid).slice().sort((a, b) => String(b.at || b.scheduledFor || b.createdAt) < String(a.at || a.scheduledFor || a.createdAt) ? -1 : 1);
+  const open = PR_OPEN.indexOf(x.status) >= 0, mine = !isAdmin();
+  modal('🎯 ' + esc(x.name) + ' ' + pill(x.status),
+    '<div class="sub">' + [x.phone, x.handle, x.channel ? T('pr_src') + ': ' + x.channel : '', x.contactChannel, isAdmin() ? '👤 ' + x.ownerName : ''].filter(Boolean).map(esc).join(' · ') + '</div>' + (x.note ? '<div class="sm" style="margin:6px 0">📝 ' + esc(x.note) + '</div>' : '') +
+    '<div class="grid g4" style="margin:8px 0">' + kpi(T('pr_contacts'), num(x.contacts)) + kpi(T('pr_last'), esc(String(x.lastContactAt || '—').slice(5, 16))) + kpi(T('pr_next'), esc(String(x.nextDate || '—').slice(5, 16))) + kpi(T('pf_bookings'), num(x.bookings)) + '</div>' +
+    (open ? '<div class="row" style="gap:6px;margin-bottom:8px">' + (mine ? (x.phone ? waBtn(x.phone, '') + telBtn(x.phone) : '') + '<button class="btn sm acc" data-act="prOut" data-id="' + x.id + '">' + T('pr_logIt') + '</button><button class="btn sm" data-act="prPlan" data-id="' + x.id + '">📅 ' + T('pr_plan') + '</button><button class="btn sm" data-act="prBook" data-id="' + x.id + '">📌 ' + T('pr_booking') + '</button><button class="btn sm acc" data-act="prWin" data-id="' + x.id + '">' + T('pr_win') + '</button>' : '<button class="btn sm" data-act="prPlan" data-id="' + x.id + '">📅 ' + T('pr_assignTask') + '</button><button class="btn sm" data-act="prEdit" data-id="' + x.id + '">👤 ' + T('pr_reassign') + '</button>') + '</div>' : '') +
+    '<div class="sub b">' + T('pr_history') + '</div>' + (acts.length ? acts.map(a => '<div class="row sm" style="padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><span class="mut" style="min-width:96px">' + esc(String(a.at || a.scheduledFor).slice(0, 16)) + '</span><span class="pill">' + T('pk_' + a.kind) + '</span>' + (a.status === 'PLANNED' ? '<span class="pill p-blue">' + T('pr_planned') + '</span>' : a.status === 'CANCELLED' ? '<span class="pill">✕ ' + T('cancel') + '</span>' : '') + (a.outcome ? pill(a.outcome) : '') + ' <span class="mut">' + esc([a.channel, a.responded === 'NO' ? T('pr_noReply') : a.responded === 'YES' ? T('pr_replied') : ''].filter(Boolean).join(' · ')) + '</span> ' + esc(a.note || '') + '</div>').join('') : '<div class="sub">' + esc(x.history || '—') + '</div>'));
+}
+
 /** Marketer home: everything waiting for them today, with one button each. */
 function todayWork() {
   const d = S.d, t = today(), fu = d.followups || [];
@@ -1832,6 +2038,8 @@ const ACT = {
     S.cart = [];
     await reload('sell');
     if (wonP) toast(T('pr_wonMsg', wonP.name));
+    if (r.change) toast('💵 ' + T('changeMsg', money(r.change)));
+    if (r.pendingVerification) toast('⏳ ' + T('pendingMsg', money(r.pendingVerification)));
     $('#sl_msg').innerHTML = '<div class="alert a-ok">' + esc(T('saleSaved', r.id, money(r.total))) + (r.balance > 0 ? ' · ' + T('balance') + ': ' + money(r.balance) : '') + (r.extra > 0 ? '<br>' + esc(T('bonusEarned', money(r.extra))) : '') + (r.existing ? '<br>📁 ' + T('existingSaved') + ' (' + esc(r.clientName) + ')' : '') + (r.orderStatus === 'PENDING_AUTH' ? '<br>🚚 ' + T('saleAuthWait') : '') + (r.deadline ? '<br>⏳ ' + esc(T('saleRemit', money(r.paid), r.deadline)) : '') + (r.commission ? '<br>💰 ' + esc(T('saleCommission', money(r.commission))) : '') + (r.riderName ? '<br>🛵 ' + esc(r.riderName) + ' · ' + st('OFFERED') : '') + ' <a href="#" data-act="inv" data-id="' + esc(r.id) + '">' + T('open') + ' →</a></div>';
     toast(T('saleSaved', r.id, money(r.total)));
   }),
@@ -1849,7 +2057,7 @@ const ACT = {
   }),
   doPrint: () => { const f = $('#pf'); f.contentWindow.focus(); f.contentWindow.print(); },
   emailInv: el => { const email = prompt(T('emailTo'), ''); if (email === null) return; busy(el, async () => { const r = await api('emailInvoice', { id: el.dataset.id, email: email }); toast(T('sentOk') + (r.to ? ' → ' + r.to : '')); }); },
-  voidInv: el => { const reason = prompt(T('cancelReason'), ''); if (!reason) return; busy(el, async () => { const r = await api('voidInvoice', { id: el.dataset.id, reason: reason }); closeModal(); if (r && r.refundFromCompany) alert(T('refundCompany', money(r.refundFromCompany))); await reload(); }); },
+  voidInv: el => { const reason = prompt(T('cancelReason'), ''); if (!reason) return; busy(el, async () => { const r = await api('voidInvoice', { id: el.dataset.id, reason: reason }); closeModal(); if (r && r.refunds && r.refunds.length) alert(T('refundsCreated') + '\n' + r.refunds.map(x => '• ' + money(x.amount) + ' — ' + (x.source === 'COMPANY' ? T('rf_company') : x.holderName)).join('\n')); await reload(); }); },
   invTab: el => { S.f.inv.tab = el.dataset.v; go('invoices'); },
   seg: el => { S.f.cl.seg = el.dataset.v; go('clients'); },
   clientNew: () => clientNewModal(),
@@ -1862,21 +2070,35 @@ const ACT = {
   fuWho: el => { S.f.fu.who = el.dataset.v; go('followup'); },
   rebuild: el => busy(el, async () => { const r = await api('rebuildFollowups'); toast(isAdmin() ? T('fu_distributed', r.added, r.moved, r.balanced || 0) : T('rebuilt', r.added, r.total)); await reload(); }),
   prTab: el => { S.f.pr.tab = el.dataset.v; go('prospects'); },
+  prList: el => { S.f.pr.list = el.dataset.v; go('prospects'); },
+  prJump: el => { S.f.pr.tab = 'list'; S.f.pr.list = el.dataset.v; S.f.pr.who = ''; go('prospects'); },
   prWho: el => { S.f.pr.who = el.dataset.v; go('prospects'); },
+  prWhoList: el => { closeModal(); S.f.pr.tab = 'list'; S.f.pr.list = 'all'; S.f.pr.who = el.dataset.v; go('prospects'); },
+  prSort: el => { S.f.pr.sort = el.dataset.v; go('prospects'); },
+  prPeriod: el => busy(el, async () => { S.f.pr.period = el.dataset.v; await prLoadPerf(); go('prospects'); }),
+  prMk: el => prMarketerModal(el.dataset.id),
   prNew: () => prModal(''),
+  prNewFor: el => prModal('', el.dataset.v),
   prEdit: el => prModal(el.dataset.id),
+  prOpen: el => prOpenModal(el.dataset.id),
   prSave: el => busy(el, async () => {
-    const p = { id: el.dataset.id || '', name: val('pr_name'), phone: val('pr_phone'), handle: val('pr_handle'), channel: val('pr_channel'), nextDate: val('pr_next'), note: val('pr_note') };
-    if ($('#pr_owner') && val('pr_owner')) p.ownerId = val('pr_owner');
+    const p = { id: el.dataset.id || '', name: val('pr_name'), phone: val('pr_phone'), handle: val('pr_handle'), channel: val('pr_channel'), contactChannel: val('pr_cch'), note: val('pr_note') };
+    if ($('#pr_owner')) p.ownerId = val('pr_owner');
+    if (!p.id && $('details[open] #po_st')) p.outreach = prOutPayload();
     try { await api('saveProspect', p); closeModal(); toast(T('saved')); await reload('prospects'); } catch (e) { $('#pr_err').textContent = errMsg(e); }
   }),
-  prSt: el => prStatusModal(el.dataset.id, el.dataset.s),
-  prStSave: el => busy(el, async () => {
-    const close = el.dataset.s === 'LOST';
-    const p = close ? { id: el.dataset.id, status: val('ps_st'), reason: val('ps_reason') } : { id: el.dataset.id, status: el.dataset.s, note: val('ps_note'), nextDate: val('ps_next') };
-    try { await api('prospectStatus', p); closeModal(); toast(T('saved')); await reload(S.page); } catch (e) { $('#ps_err').textContent = errMsg(e); }
+  prOut: el => prOutModal(el.dataset.id, el.dataset.a || ''),
+  prOutSave: el => busy(el, async () => {
+    const p = Object.assign({ prospectId: el.dataset.id, actId: el.dataset.a || '' }, prOutPayload());
+    try { await api('logOutreach', p); closeModal(); toast(T('saved')); await reload(S.page); } catch (e) { $('#po_err').textContent = errMsg(e); }
   }),
-  prWin: el => { const x = (S.d.prospects || []).find(r => r.id === el.dataset.id); S.prSale = { id: x.id, name: x.name, phone: x.phone }; S.cart = []; go('sell'); },
+  prPlan: el => prPlanModal(el.dataset.id, false),
+  prBook: el => prPlanModal(el.dataset.id, true),
+  prPlanSave: el => busy(el, async () => {
+    try { await api(el.dataset.b ? 'recordBooking' : 'scheduleActivity', { prospectId: el.dataset.id, scheduledFor: val('pp_at'), note: val('pp_note') }); closeModal(); toast(T('saved')); await reload(S.page); } catch (e) { $('#pp_err').textContent = errMsg(e); }
+  }),
+  prCancelAct: el => { if (!confirm(T('pr_cancelQ'))) return; busy(el, async () => { await api('cancelActivity', { id: el.dataset.id }); await reload(S.page); }); },
+  prWin: el => { closeModal(); const x = prById(el.dataset.id); S.prSale = { id: x.id, name: x.name, phone: x.phone }; S.cart = []; go('sell'); },
   dlvHand: el => { const why = prompt(T('dl_byHandWhy'), ''); if (!why) return; busy(el, async () => { await api('deliver', { id: el.dataset.id, status: 'DELIVERED', note: why }); toast(T('deliveredOk')); await reload(); }); },
   receive: el => busy(el, async () => { const r = await api('receiveStock', { productId: val('rc_prod'), qty: val('rc_qty'), cost: val('rc_cost'), price: val('rc_price'), logExpense: val('rc_exp'), adjust: val('rc_adj') }); toast(T('received', r.name, r.qty) + (r.expense ? ' · ' + money(r.expense) : '')); await reload(); }),
   prodNew: () => productModal(''),
@@ -1900,7 +2122,7 @@ const ACT = {
   bonusPaid: el => { const ids = $$('.bon:checked').map(x => x.value); if (!ids.length) return; busy(el, async () => { await api('markBonusPaid', { ids: ids }); toast(T('saved')); await reload(); }); },
   userEdit: el => userModal(el.dataset.id),
   rolePages: () => { const r = val('us_role'); const list = S.d.rolePages[r] || []; $$('.upg').forEach(c => c.checked = list.indexOf(c.value) >= 0); },
-  userSave: el => busy(el, async () => { await api('saveUser', { id: el.dataset.id, name: val('us_name'), login: val('us_login'), role: val('us_role'), pin: val('us_pin'), lang: val('us_lang'), phone: val('us_phone'), pages: $$('.upg:checked').map(c => c.value), allClients: val('us_all'), seeFinance: val('us_fin'), active: val('us_active') }); closeModal(); toast(T('saved')); await reload(); }),
+  userSave: el => busy(el, async () => { await api('saveUser', { id: el.dataset.id, prosTarget: $('#us_ptarget') ? val('us_ptarget') : undefined, name: val('us_name'), login: val('us_login'), role: val('us_role'), pin: val('us_pin'), lang: val('us_lang'), phone: val('us_phone'), pages: $$('.upg:checked').map(c => c.value), allClients: val('us_all'), seeFinance: val('us_fin'), active: val('us_active') }); closeModal(); toast(T('saved')); await reload(); }),
   saveSettings: el => busy(el, async () => {
     const p = {};
     SET_FORM.forEach(g => g[1].forEach(f => { const k = f[0], t = f[1]; let v = val('st_' + k); if (t === 'b') v = v ? 'TRUE' : 'FALSE'; if (t === '%') v = n0(String(v).replace(',', '.')) / 100; p[k] = v; }));
@@ -1957,7 +2179,11 @@ const ACT = {
   issueSave: el => busy(el, async () => { const r = await api('issueStock', { agentId: val('is_agent'), items: S.issue, expectedReturn: val('is_ret'), notes: val('is_notes'), override: val('is_override') }); closeModal(); toast(T('saved') + ' · ' + r.ids.join(', ')); await reload(); }),
   agentNew: () => modal(T('addAgent'), agentForm(null), true),
   agentOpen: el => openAgent(el.dataset.id),
-  agentSave: el => busy(el, async () => { await api('saveAgent', { id: el.dataset.id, name: val('ag_name'), login: val('ag_login'), pin: val('ag_pin'), phone: val('ag_phone'), whatsapp: val('ag_wa'), region: val('ag_reg'), agentStatus: val('ag_st'), email: val('ag_email'), canLogin: val('ag_login_ok'), notes: $('#ag_notes').value }); closeModal(); toast(T('saved')); await reload(); }),
+  agentSave: el => busy(el, async () => { const p = { id: el.dataset.id, name: val('ag_name'), login: val('ag_login'), pin: val('ag_pin'), phone: val('ag_phone'), whatsapp: val('ag_wa'), region: val('ag_reg'), agentStatus: val('ag_st'), email: val('ag_email'), canLogin: val('ag_login_ok'), notes: $('#ag_notes').value };
+    try { await api('saveAgent', p); } catch (e) { const m = String(e.message || e).split('|'); if (m[0] !== 'ERR_AGENT_HOLDS' || !confirm(T('agentHoldsQ', intf(m[1]), money(m[2])))) throw e; p.confirmHoldings = true; await api('saveAgent', p); }
+    closeModal(); toast(T('saved')); await reload(); }),
+  recall: el => { const q = prompt(T('recallQ', el.dataset.n, el.dataset.max), el.dataset.max); if (!q) return; busy(el, async () => { await api('recallStock', { agentId: el.dataset.a, productId: el.dataset.p, qty: Number(q), reason: T('recallReason') }); toast(T('saved')); await reload('stock'); }); },
+  rfDone: el => { const m = prompt(T('rf_how'), 'Cash'); if (m === null) return; busy(el, async () => { await api('refundDone', { id: el.dataset.id, method: m }); toast(T('saved')); await reload(S.page); }); },
   rateSave: el => busy(el, async () => { await api('saveRate', { agentId: el.dataset.id, productId: val('rt_p'), pct: val('rt_v') }); toast(T('saved')); S.ad = await api('agentsData'); openAgent(el.dataset.id); }),
   cashOffice: el => { const a = prompt(T('cashAtOffice') + ' (max ' + intf(el.dataset.max) + ')', el.dataset.max); if (!a) return; busy(el, async () => { await api('adminRemittance', { agentId: el.dataset.id, amount: a, method: 'Cash' }); toast(T('saved')); if (S.page === 'riders') { closeModal(); go('riders'); } else openAgent(el.dataset.id); }); },
   payoutNew: el => modal(T('recordPayout'), '<p>' + T('commPayable') + ': <b>' + money(el.dataset.max) + '</b></p><div class="grid g2"><label class="f">' + T('amount') + '<input id="cp_amt" inputmode="numeric" value="' + el.dataset.max + '"></label><label class="f">' + T('date') + '<input type="date" id="cp_date" value="' + today() + '"></label></div><div class="grid g2"><label class="f">' + T('method') + '<select id="cp_method">' + opts(S.d.lists.methods) + '</select></label><label class="f">' + T('reference') + '<input id="cp_ref"></label></div><label class="f">' + T('proof') + fileInput('cp_proof') + '</label><label class="f">' + T('note') + '<input id="cp_notes"></label><button class="btn pri" data-act="payoutSave" data-id="' + el.dataset.id + '">' + T('save') + '</button>'),
