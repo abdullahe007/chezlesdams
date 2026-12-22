@@ -1,7 +1,2 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="0" fill="#111827"/>
-<circle cx="256" cy="256" r="196" fill="#b45309"/>
-<path d="M176 210h160l-14 118a26 26 0 0 1-26 23H216a26 26 0 0 1-26-23z" fill="#fff"/>
-<path d="M210 210v-20a46 46 0 0 1 92 0v20" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
-<text x="256" y="312" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="62" fill="#b45309">KM</text>
-</svg>
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="0.0" fill="#0F4C3E"/><path d="M512.00 228.90 L795.10 512.00 L512.00 795.10 L228.90 512.00 Z" fill="none" stroke="#E3B656" stroke-width="13.06" stroke-linejoin="miter"/><path d="M512.00 364.29 L659.71 512.00 L512.00 659.71 L364.29 512.00 Z M512.00 462.78 L561.22 512.00 L512.00 561.22 L462.78 512.00 Z" fill="#E3B656" fill-rule="evenodd"/><circle cx="512.00" cy="216.06" r="21.76" fill="#E3B656"/><circle cx="807.94" cy="512.00" r="21.76" fill="#E3B656"/><circle cx="512.00" cy="807.94" r="21.76" fill="#E3B656"/><circle cx="216.06" cy="512.00" r="21.76" fill="#E3B656"/></svg>
