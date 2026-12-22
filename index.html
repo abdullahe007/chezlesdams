@@ -178,7 +178,7 @@ const I18N = {
   s_follow:['Follow-up calls','Relances'], feedbackDays:['Feedback call after a purchase (days)','Appel de satisfaction après achat (jours)'], winbackDays:['Win-back call after last purchase (days)','Appel de reconquête après dernier achat (jours)'],
   s_bonus:['Seller bonus','Bonus vendeur'], bonusIsCost:['Count bonuses as a cost in net profit','Compter les bonus comme une charge'], notifyBonusEmail:['Email me when a sale is above price','M\'envoyer un email quand une vente est au-dessus du prix'],
   s_lists:['My lists (one per line)','Mes listes (une par ligne)'], listSources:['Lead sources','Sources'], listMethods:['Payment methods','Modes de paiement'], listCategories:['Categories','Catégories'], listExpenseTypes:['Expense types','Types de dépenses'], listReasons:['Why they buy','Raisons d\'achat'],
-  s_wa:['WhatsApp messages','Messages WhatsApp'], waHelp:['You can use {name} {store} {items} {days} {invoice} {total} {paid} {balance}','Vous pouvez utiliser {name} {store} {items} {days} {invoice} {total} {paid} {balance}'],
+  s_wa:['WhatsApp messages','Messages WhatsApp'], waHelp:['You can use {name} {store} {items} {days} {invoice} {total} {paid} {balance} {rider} {town} {company} {ref} {phone} {code} {amount} {date}','Vous pouvez utiliser {name} {store} {items} {days} {invoice} {total} {paid} {balance}'],
   waFeedback:['Feedback','Satisfaction'], waWinback:['Win-back','Reconquête'], waInvoice:['Invoice','Facture'], waDebt:['Debt reminder','Rappel de dette'], saveSettings:['Save settings','Enregistrer les paramètres'],
   // tools
   t_reports:['Send a report to my email now','Envoyer un rapport par email'], t_closing:['Closing report (today)','Rapport de clôture (aujourd\'hui)'], t_week:['Last week','Semaine dernière'], t_month:['Last month','Mois dernier'], t_calls:['Calls due','Appels à faire'],
@@ -474,7 +474,7 @@ const AR = { busy: false, fails: 0, last: 0, typed: 0 };
 document.addEventListener('input', e => { if (e.target && e.target.closest && e.target.closest('#page, #mbody')) AR.typed = Date.now(); }, true);
 document.addEventListener('change', e => { const t = e.target; if (!t || !t.classList) return; if (t.classList.contains('aqo')) { S.aqSel[t.dataset.id] = t.checked; AR.typed = Date.now(); renderAssign(); } else if (t.classList.contains('aqz')) { S.aq.orders.filter(o => o.zone === t.dataset.z).forEach(o => { S.aqSel[o.id] = t.checked; }); AR.typed = Date.now(); renderAssign(); } });
 function arQuiet() {
-  if (!S.token || !S.d || document.hidden) return true;
+  if (!S.token || !S.d || S.offline || document.hidden) return true;
   if (!$('#modal').classList.contains('hidden')) return true;
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
   if (Date.now() - AR.typed < 120000) return true;                   // typed something in the last 2 minutes
@@ -501,7 +501,7 @@ async function arTick() {
 setInterval(arTick, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { AR.last = 0; arTick(); } });
 function fileInput(id) { return '<input type="file" id="' + id + '" accept="image/*,application/pdf" style="font-size:12px">'; }
-function readFile(id) { return new Promise((res, rej) => { const el = document.getElementById(id); if (!el || !el.files || !el.files[0]) return res(null); const f = el.files[0]; if (f.size > 5e6) return rej(new Error('ERR_FILE_BIG')); const r = new FileReader(); r.onload = () => res({ name: f.name, mime: f.type, data: String(r.result).split(',')[1] }); r.onerror = () => rej(new Error('file')); r.readAsDataURL(f); }); }
+function readFile(id) { return new Promise((res, rej) => { const el = document.getElementById(id); if (!el || !el.files || !el.files[0]) return res(null); const f = el.files[0]; if (/^image\//.test(f.type) && f.size > 250000) return shrinkImg(f, 1400, .75).then(res, () => rej(new Error('ERR_PHOTO'))); if (f.size > 5e6) return rej(new Error('ERR_FILE_BIG')); const r = new FileReader(); r.onload = () => res({ name: f.name, mime: f.type, data: String(r.result).split(',')[1] }); r.onerror = () => rej(new Error('file')); r.readAsDataURL(f); }); }
 function localNow() { const d = new Date(), p = n => ('0' + n).slice(-2); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 function destOptions() { return isAdmin() ? [{ v: 'OFFICE', l: T('dest_OFFICE') }, { v: 'COMPANY', l: T('dest_COMPANY') }] : [{ v: '', l: '—' }, { v: 'COMPANY', l: T('dest_COMPANY') }, { v: 'AGENT', l: T('dest_AGENT') }]; }
 function payFields(px) { return '<div class="grid g2"><label class="f">' + T('payDest') + ' *<select id="' + px + '_dest">' + opts(destOptions(), isAdmin() ? 'OFFICE' : '') + '</select></label><label class="f">' + T('reference') + '<input id="' + px + '_ref"></label></div>' +
@@ -556,7 +556,7 @@ const PERIODS = ['today', 'yesterday', 'thisweek', 'lastweek', 'thismonth', 'las
 function periodSel(id, val, custom) { return '<select class="in" id="' + id + '" style="width:auto">' + opts(PERIODS.concat(custom ? ['custom'] : []).map(k => ({ v: k, l: T('p_' + k) })), val) + '</select>'; }
 
 function call(fn) { const args = Array.prototype.slice.call(arguments, 1); return new Promise((res, rej) => { const r = google.script.run.withSuccessHandler(res).withFailureHandler(rej); r[fn].apply(r, args); }); }
-const READ_ACTIONS = ['boot', 'stats', 'team', 'marketing', 'invoiceHtml', 'checkClient', 'decide', 'finance', 'agentsData', 'agentStatement', 'purchases', 'ridersData', 'deliveryGet', 'logout', 'riderSpeed', 'prospectPerf', 'prospectStats', 'marketerDetail'];
+const READ_ACTIONS = ['boot', 'stats', 'team', 'marketing', 'invoiceHtml', 'checkClient', 'decide', 'finance', 'agentsData', 'agentStatement', 'purchases', 'ridersData', 'deliveryGet', 'logout', 'riderSpeed', 'prospectPerf', 'prospectStats', 'marketerDetail', 'assignQueue', 'autoPlan', 'promoTry', 'dupClients', 'clientHistory', 'bestTimes'];
 async function api(action, payload, light) {
   payload = payload || {};
   const write = READ_ACTIONS.indexOf(action) < 0;
@@ -565,6 +565,7 @@ async function api(action, payload, light) {
     const raw = await call('api', S.token, action, JSON.stringify(payload));
     const r = JSON.parse(raw);
     if (!r.ok) { if (r.error === 'ERR_SESSION') { ls.del('km_token'); S.token = null; renderLogin(); } throw new Error(r.error); }
+    if (action === 'boot') bootKeep(r.data); else if (r.boot) bootKeep(r.boot);
     if (r.boot) { S.pendingBoot = r.boot; S.pendingAt = Date.now(); }
     if (r.ver) S.ver = r.ver; // my own save: no need to auto-refresh for it
     return r.data;
@@ -590,7 +591,7 @@ async function start() {
   S.lang = ls.get('km_lang') || S.info.defaultLang || 'fr';
   document.title = S.info.storeName;
   S.token = ls.get('km_token');
-  if (S.token) { try { S.d = await api('boot'); S.lang = ls.get('km_lang') || S.d.user.lang || S.lang; renderShell(); go(ls.get('km_page') || 'home'); afterLogin(); return; } catch (e) { } }
+  if (S.token) { try { S.d = await api('boot'); S.lang = ls.get('km_lang') || S.d.user.lang || S.lang; renderShell(); go(/[?&]nf=1/.test(location.search) ? 'notifications' : ls.get('km_page') || 'home'); afterLogin(); return; } catch (e) { if (S.token && isNet(e)) return startOffline(); } }
   renderLogin();
 }
 function langSwitch() { return '<div class="lang"><button data-act="lang" data-v="fr" class="' + (S.lang === 'fr' ? 'on' : '') + '">FR</button><button data-act="lang" data-v="en" class="' + (S.lang === 'en' ? 'on' : '') + '">EN</button></div>'; }
@@ -613,7 +614,7 @@ function renderLogin() {
     } catch (err) { toast(errMsg(err), true); } finally { b.disabled = false; }
   };
 }
-function afterLogin() { if (S.d.user.mustChange) pinModal(true); else checkDeepLink(); }
+function afterLogin() { if (S.d.user.mustChange) pinModal(true); else checkDeepLink(); oqSync(); pushFollow().then(() => { if (S.page === 'notifications' && $('#modal').classList.contains('hidden')) go('notifications'); }); }
 function pinModal(forced) {
   modal(T('changePin'), (forced ? '<div class="alert a-warn">' + T('mustChange') + '</div>' : '') +
     (forced ? '' : '<label class="f">' + T('oldPin') + '<input id="pn_old" type="password" inputmode="numeric"></label>') +
@@ -637,7 +638,7 @@ function badgeFor(p) {
   const d = S.d, t = today();
   if (p === 'notifications') return allNotifs().filter(isUnread).length;
   if (p === 'agenda') return myOpenTasks().filter(f => String(f.due).slice(0, 10) <= t).length + (isAdmin() ? (d.deliveries || []).length : 0);
-  if (p === 'deliveries') return (d.deliveries || []).length + (d.pendingOrders || []).length;
+  if (p === 'deliveries') return (d.deliveries || []).length + (d.pendingOrders || []).length + (d.busOrders || []).length;
   if (p === 'riders') return d.alerts ? (d.alerts.ridesDeclined || 0) : 0;
   if (p === 'home' && isRiderU()) return (d.rides || []).filter(r => r.status === 'OFFERED').length;
   if (p === 'mystock') return (d.myAssignments || []).filter(x => x.status === 'AWAITING').length;
@@ -646,7 +647,7 @@ function badgeFor(p) {
   if (p === 'agents') return d.alerts ? d.alerts.awaitingConfirm + d.alerts.discrepancies + d.alerts.returnsToVerify : 0;
   if (p === 'invoices') return d.invoices.filter(i => !i.sentAt).length;
   if (p === 'followup') return d.followups.filter(f => (f.status === 'TO DO' || f.status === 'NO ANSWER') && String(f.due).slice(0, 10) <= t).length;
-  if (p === 'stock') return d.products.filter(x => x.active && (x.action === 'ORDER NOW' || x.action === 'OUT OF STOCK')).length;
+  if (p === 'stock') return d.products.filter(x => x.active && (x.action === 'ORDER NOW' || x.action === 'OUT OF STOCK')).length + (d.alerts ? n0(d.alerts.lossesPending) + n0(d.alerts.countsPending) : 0);
   if (p === 'team') return (d.notifications || []).filter(n => String(n.read).toUpperCase() !== 'TRUE' && n.type === 'ABOVE_PRICE').length;
   return 0;
 }
@@ -682,6 +683,10 @@ const PAGE = {}, AFTER = {};
 
 // ---------- HOME
 PAGE.home = function () {
+  if (S.offline) return '<div class="alert a-warn" style="font-size:15px">📴 ' + T('of_mode') + '</div><div id="oq_box">' + oqBar() + '</div><button class="btn acc" style="padding:14px 20px;font-size:16px" data-act="go" data-p="sell">🛒 ' + T('sell') + '</button>';
+  return (isRiderU() ? '' : '<div id="oq_box">' + oqBar() + '</div>' + busCard()) + homeOf();
+};
+function homeOf() {
   const d = S.d, r = d.user.role, t = today();
   const hello = '<p class="mut" style="margin-top:0">' + T('hello') + ' ' + esc(d.user.name) + ' · ' + fd(t) + ' · <b>' + T('focus_' + (['admin', 'sales', 'marketing', 'staff'].indexOf(r) >= 0 ? r : 'sales')) + '</b></p>' + floatBanner() + topStrip();
   if (r === 'admin' || (d.user.finance && r !== 'sales' && r !== 'marketing' && r !== 'staff')) return hello + notifMine() + sellerRidesBlock() + homeAdmin();
@@ -698,7 +703,7 @@ function topStrip() {
     (isAdmin() ? kpi('🚚 ' + T('toDeliver'), (d.deliveries || []).length, '', (d.deliveries || []).length ? 'bad' : 'ok') : kpi('⭐ ' + T('myPoints'), intf(P.month || 0), T('pointsToday') + ': ' + intf(P.today || 0) + (P.rank ? ' · ' + T('rank') + ' #' + P.rank + '/' + P.players : ''), 'ok')) +
     '<div class="kpi" style="cursor:pointer;grid-column:span 2" data-act="go" data-p="decide"><div class="l">🧭 ' + T('decide') + '</div><div class="v" style="font-size:16px" id="home_dc">…</div><div class="s">' + T('whatToDo') + ' →</div></div></div>';
 }
-AFTER.home = async function () { if (isRiderU()) return; try { const dc = await api('decide'); S.dc = dc; const el = $('#home_dc'); if (el) el.innerHTML = lvBadge(dc.status) + (dc.pace !== null && dc.pace !== undefined ? ' <span class="sm mut">' + T('paceTxt', pct(dc.pace)) + '</span>' : ''); } catch (e) { } };
+AFTER.home = async function () { if (isRiderU() || S.offline) return; try { const dc = await api('decide'); S.dc = dc; const el = $('#home_dc'); if (el) el.innerHTML = lvBadge(dc.status) + (dc.pace !== null && dc.pace !== undefined ? ' <span class="sm mut">' + T('paceTxt', pct(dc.pace)) + '</span>' : ''); } catch (e) { } };
 function lvBadge(l) { return '<span class="pill ' + (l === 'flat' ? 'p-bad' : l === 'high' ? 'p-ok' : 'p-blue') + '" style="font-size:13px">' + T('lv_' + l) + '</span>'; }
 function deliveriesBlock(limit) {
   const list = (S.d.deliveries || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
@@ -727,7 +732,12 @@ function alertsList() {
   if (calls) out.push(['blue', '📞 ' + T('al_calls', calls), 'followup']);
   const order = d.products.filter(p => p.active && (p.action === 'ORDER NOW' || p.action === 'OUT OF STOCK')).map(p => p.name);
   if (order.length) out.push(['bad', '📦 ' + T('al_order', order.join(', ')), 'stock']);
+  const soon = d.products.filter(p => p.active && p.outIn !== '' && p.outIn !== undefined && p.outIn <= n0(d.settings.leadTime) + n0(d.settings.safetyDays) && p.left > 0).sort((a, b) => a.outIn - b.outIn);
+  if (soon.length) out.push(['warn', '⏳ ' + T('al_runout', soon.slice(0, 6).map(p => p.name + ' (' + T('outInV', p.outIn) + ')').join(', ')), 'stock']);
+  if (d.alerts && n0(d.alerts.lossesPending)) out.push(['bad', '🗑️ ' + T('al_lossPend', d.alerts.lossesPending), 'stock']);
+  if (d.alerts && n0(d.alerts.countsPending)) out.push(['bad', '📋 ' + T('al_countPend', d.alerts.countsPending), 'stock']);
   if (d.user.finance) {
+    const over = budgetUse().filter(b => b.v >= b.max); if (over.length) out.push(['bad', '📊 ' + T('al_budget', over.map(b => (b.k === 'TOTAL' ? T('bd_total') : b.k) + ' ' + Math.round(b.v / b.max * 100) + '%').join(', ')), 'expenses']);
     const dead = d.products.reduce((a, p) => a + n0(p.dead), 0);
     if (dead) out.push(['warn', '💤 ' + T('al_dead', money(dead)), 'stock']);
     const low = d.products.filter(p => p.verdict === 'TOO LOW').length;
@@ -775,8 +785,9 @@ function homeMarketing() {
 }
 function homeStaff() {
   const d = S.d;
+  const quick = '<div class="row" style="margin-bottom:16px">' + (can('expenses') ? '<button class="btn acc" data-act="go" data-p="expenses">💵 ' + T('cl_title') + '</button>' : '') + '<button class="btn" data-act="goTab" data-p="stock" data-t="count">' + T('t_count') + '</button><button class="btn" data-act="goTab" data-p="stock" data-t="loss">' + T('t_loss') + '</button></div>';
   const order = d.products.filter(p => p.active && (p.action === 'ORDER NOW' || p.action === 'OUT OF STOCK' || p.action === 'ORDER SOON'));
-  let h = '<div class="grid g3" style="margin-bottom:16px">' + kpi(T('toOrder'), order.length, '', order.length ? 'bad' : 'ok') + kpi(T('outStock'), d.products.filter(p => p.status === 'OUT').length) + kpi(T('refill'), d.products.filter(p => p.status === 'REFILL').length) + '</div>';
+  let h = quick + '<div class="grid g3" style="margin-bottom:16px">' + kpi(T('toOrder'), order.length, '', order.length ? 'bad' : 'ok') + kpi(T('outStock'), d.products.filter(p => p.status === 'OUT').length) + kpi(T('refill'), d.products.filter(p => p.status === 'REFILL').length) + '</div>';
   h += card('📦 ' + T('toOrder'), table([T('product'), '>' + T('left'), '>' + T('orderQty'), T('action')], order.map(p => '<tr><td>' + esc(p.name) + '</td><td class="num">' + intf(p.left) + '</td><td class="num b">' + intf(p.orderQty) + '</td><td>' + pill(p.action) + '</td></tr>')));
   h += card('🚚 ' + T('recentIn'), table([T('date'), T('product'), '>' + T('qty'), T('by')], (d.stockMoves || []).slice(-10).reverse().map(m => '<tr><td>' + fd(m.date) + '</td><td>' + esc(m.productName) + '</td><td class="num">' + intf(m.qty) + '</td><td class="mut">' + esc(m.byName) + '</td></tr>')));
   return h;
@@ -800,9 +811,9 @@ function sellTabs() {
 function bkNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
 function bkSrc() { return isAgentU() ? (S.bkSrc || 'AGENT') : 'OFFICE'; }
 function bkAvail(p) { if (bkSrc() === 'AGENT') { const r = (S.d.myStock || []).find(x => x.productId === p.id); return r ? r.available : 0; } return n0(p.left); }
-function bkProds() { return S.d.products.filter(p => p.active && (bkSrc() !== 'AGENT' || bkAvail(p) > 0)); }
+function bkProds() { return prodSort(S.d.products.filter(p => p.active && !p.shell && (bkSrc() !== 'AGENT' || bkAvail(p) > 0))); }
 function bkPayOpts() { return [{ v: 'COD', l: T('bk_cod') }, { v: 'CASH', l: T('bk_cash') }].concat((S.d.lists.methods || []).filter(m => !/^cash$|esp[eè]ce/i.test(m)).map(m => ({ v: 'M:' + m, l: T('bk_paidBy', m) }))); }
-function bkBlank() { return { client: '', phone: '', address: '', productId: '', qty: 1, price: '', fee: S.d.settings.defaultDeliveryFee || '', pay: 'COD', ref: '', riderId: '', err: '' }; }
+function bkBlank() { return { client: '', phone: '', address: '', productId: '', qty: 1, price: '', fee: '', pay: 'COD', ref: '', riderId: '', err: '' }; }
 function bkRows() { if (!S.bk || !S.bk.length) S.bk = [bkBlank(), bkBlank(), bkBlank()]; return S.bk; }
 function bulkPage() {
   const rows = bkRows(), prods = bkProds(), riders = (S.d.ridersLite || []).filter(r => !r.locked);
@@ -811,9 +822,9 @@ function bulkPage() {
   const cell = (i, k, v, w, extra) => '<td><input class="bk" data-i="' + i + '" data-k="' + k + '" value="' + esc(v) + '" style="min-width:' + w + 'px" ' + (extra || '') + '></td>';
   const sel = (i, k, list, v, blank, w) => '<td><select class="bk" data-i="' + i + '" data-k="' + k + '" style="min-width:' + (w || 120) + 'px">' + opts(list, v, blank) + '</select></td>';
   const body = rows.map((r, i) => '<tr' + (r.err ? ' style="background:#fdecec"' : '') + '><td class="sub">' + (i + 1) + '</td>' + cell(i, 'client', r.client, 120) + cell(i, 'phone', r.phone, 105, 'inputmode="tel"') + cell(i, 'address', r.address, 140) +
-    sel(i, 'productId', pOpts, r.productId, '—', 190) + cell(i, 'qty', r.qty, 44, 'inputmode="numeric"') + cell(i, 'price', r.price, 70, 'inputmode="numeric" placeholder="' + esc(T('bk_normal')) + '"') + cell(i, 'fee', r.fee, 60, 'inputmode="numeric"') +
+    sel(i, 'productId', pOpts, r.productId, '—', 190) + cell(i, 'qty', r.qty, 44, 'inputmode="numeric"') + cell(i, 'price', r.price, 70, 'inputmode="numeric" placeholder="' + esc(T('bk_normal')) + '"') + cell(i, 'fee', r.fee, 60, 'inputmode="numeric" placeholder="' + ((zoneOf6(r.address) || {}).fee || S.d.settings.defaultDeliveryFee || '') + '"') +
     sel(i, 'pay', bkPayOpts(), r.pay, undefined, 170) + cell(i, 'ref', r.ref, 80) + sel(i, 'riderId', rOpts, r.riderId, T('bk_later'), 120) +
-    '<td><button class="btn sm" data-act="bkDel" data-i="' + i + '">✕</button></td></tr>' + (r.err ? '<tr style="background:#fdecec"><td></td><td colspan="11" class="bad sm">⚠️ ' + esc(r.err) + '</td></tr>' : '')).join('');
+    '<td><button class="btn sm" data-act="bkDel" data-i="' + i + '">✕</button></td></tr>' + (r.err ? '<tr style="background:#fdecec"><td></td><td colspan="11" class="bad sm">⚠️ ' + esc(r.err) + (r.dup ? ' <button class="btn sm" data-act="bkDupOk" data-i="' + i + '">' + T('dupAnyway') + '</button>' : '') + '</td></tr>' : '')).join('');
   const n = bkOrders().length;
   return sellTabs() + card('⚡ ' + T('bk_many'),
     '<div class="sub" style="margin-bottom:8px">' + T('bk_help') + '</div>' +
@@ -837,7 +848,7 @@ function bkOrders() {
     const key = ph && (!r.client || (byPhone[ph] && bkNorm(byPhone[ph].clientName) === bkNorm(r.client))) ? ph : '';
     const item = { productId: r.productId, qty: n0(r.qty) || 1, price: r.price === '' ? '' : n0(r.price) };
     if (key && byPhone[key]) { byPhone[key].items.push(item); byPhone[key]._rows.push(i); return; }
-    const o = { clientName: r.client, phone: r.phone, address: r.address, items: [item], deliveryFee: r.fee, feeMode: 'COLLECT', stockSource: bkSrc(), delivery: 'RIDER', riderId: r.riderId || '', _rows: [i] };
+    const o = { clientName: r.client, phone: r.phone, address: r.address, items: [item], deliveryFee: r.fee, feeMode: 'COLLECT', stockSource: bkSrc(), delivery: 'RIDER', riderId: r.riderId || '', _rows: [i], dupOk: !!r.dupOk, clientRef: r.cref || (r.cref = uid6()) };
     if (r.pay === 'COD') o.payMode = 'COD';
     else { o.payMode = 'UPFRONT'; o.method = r.pay === 'CASH' ? ((S.d.lists.methods || []).find(m => /cash|esp/i.test(m)) || 'Cash') : r.pay.slice(2); o.dest = r.pay === 'CASH' ? (isAdmin() ? 'OFFICE' : 'AGENT') : 'COMPANY'; o.reference = r.ref; }
     out.push(o); if (ph) byPhone[ph] = o;
@@ -851,7 +862,7 @@ async function bkSave(btn) {
   await busy(btn, async () => {
     const r = await api('bulkSale', { rows: orders.map(o => { const c = Object.assign({}, o); delete c._rows; return c; }) });
     const keep = [];
-    r.results.forEach((x, k) => { if (!x.ok) orders[k]._rows.forEach(ri => { const row = S.bk[ri]; row.err = errMsg(new Error(x.error)); keep.push(row); }); });
+    r.results.forEach((x, k) => { if (!x.ok) orders[k]._rows.forEach(ri => { const row = S.bk[ri]; row.err = errMsg(new Error(x.error)); row.dup = /^ERR_DUP_ORDER/.test(x.error); keep.push(row); }); });
     S.bk = keep.length ? keep : [bkBlank(), bkBlank(), bkBlank()];
     S.bkLast = r.results.filter(x => x.ok).map(x => x.id);
     await reload();
@@ -877,7 +888,7 @@ function bkImport(grid) {
   const g = (r, k) => map[k] === undefined ? '' : String(r[map[k]] === undefined || r[map[k]] === null ? '' : r[map[k]]).trim();
   const rows = grid.slice(start).map(r => {
     const pn = g(r, 'product'), pid = findP(pn);
-    return { client: g(r, 'client'), phone: g(r, 'phone'), address: g(r, 'address'), productId: pid, qty: n0(g(r, 'qty')) || 1, price: g(r, 'price').replace(/[^\d]/g, ''), fee: g(r, 'fee').replace(/[^\d]/g, '') || (S.d.settings.defaultDeliveryFee || ''),
+    return { client: g(r, 'client'), phone: g(r, 'phone'), address: g(r, 'address'), productId: pid, qty: n0(g(r, 'qty')) || 1, price: g(r, 'price').replace(/[^\d]/g, ''), fee: g(r, 'fee').replace(/[^\d]/g, '') || '',
       pay: findPay(g(r, 'pay')), ref: g(r, 'ref'), riderId: findR(g(r, 'rider')), err: pn && !pid ? T('bk_unknownProduct', pn) : '' };
   });
   S.bk = (S.bk || []).filter(r => r.client || r.phone || r.productId).concat(rows);
@@ -951,7 +962,7 @@ function riderRoundBar(offered, accepted) {
   return h;
 }
 
-PAGE.sell = function () { return S.sellMode === 'bulk' ? bulkPage() : sellTabs() + sellOnePage(); };
+PAGE.sell = function () { return (S.offline ? '<div class="alert a-warn">📴 ' + T('of_mode') + ' <span class="sub">' + esc(T('of_last', String(S.d.savedAt || '').replace('T', ' '))) + '</span></div>' : '') + '<div id="oq_box">' + oqBar() + '</div>' + (S.sellMode === 'bulk' && !S.offline ? bulkPage() : (S.offline ? '' : sellTabs()) + sellOnePage()); };
 function sellOnePage() {
   const d = S.d, L = d.lists;
   if (!S.cart.length) S.cart = [{ productId: '', qty: 1, price: '' }];
@@ -962,11 +973,13 @@ function sellOnePage() {
     '<label class="f">' + T('client') + '<input id="sl_client" list="dl_clients" placeholder="' + T('pickClient') + '" autocomplete="off"><datalist id="dl_clients">' + clientOpts + '</datalist></label>' +
     '<div id="sl_cinfo" class="sub" style="margin:-4px 0 10px"></div>' +
     '<div class="grid g2"><label class="f">' + T('waNumber') + ' *<input id="sl_phone" inputmode="tel"></label><label class="f">' + T('phone2') + '<input id="sl_phone2" inputmode="tel"></label></div>' +
-    '<div id="sl_dup"></div>' +
+    '<div id="sl_dup"></div><div id="sl_gift"></div>' +
+    (n0(d.settings.referralReward) > 0 ? '<div id="sl_refw" style="display:none"><label class="f">🎁 ' + T('refBy') + '<input id="sl_ref6" list="dl_clients" autocomplete="off"></label></div>' : '') +
     (isAgentU() ? '<label class="f">' + T('stockSource') + '<select id="sl_src">' + opts([{ v: 'AGENT', l: T('src_AGENT') }, { v: 'OFFICE', l: T('src_OFFICE') }], (S.d.myStock || []).some(x => x.available > 0) ? 'AGENT' : 'OFFICE') + '</select></label>' : '') +
     '<div class="card" style="background:#fafafa;padding:12px;margin-bottom:10px"><label class="f">' + T('dmode') + '<select id="sl_dmode"></select></label>' +
     '<div id="sl_ridebox"><div class="grid g2"><label class="f">' + T('rider') + '<select id="sl_rider">' + riderOptions('') + '</select></label><label class="f">' + T('deliveryTime') + '<input type="datetime-local" id="sl_time" value="' + localNow() + '"></label></div></div>' +
-    '<div id="sl_feebox"><div class="grid g2"><label class="f">' + T('payMode') + '<select id="sl_paymode">' + opts([{ v: 'UPFRONT', l: T('pm_UPFRONT') }, { v: 'COD', l: T('pm_COD') }], 'UPFRONT') + '</select></label><label class="f">' + T('deliveryFee') + ' <span class="mut">(' + T('feeMin', money(S.d.settings.minDeliveryFee)) + ')</span><input id="sl_fee" inputmode="numeric" value="' + S.d.settings.defaultDeliveryFee + '"></label></div>' +
+    '<div id="sl_busbox" style="display:none"><div class="grid g2"><label class="f">' + T('bus_town') + ' *<input id="sl_town"></label><label class="f">' + T('bus_company') + '<input id="sl_company"></label></div><div class="sub" style="margin:-4px 0 8px">' + T('bus_note') + '</div></div>' +
+    '<div id="sl_feebox"><div class="grid g2"><label class="f">' + T('payMode') + '<select id="sl_paymode">' + opts([{ v: 'UPFRONT', l: T('pm_UPFRONT') }, { v: 'COD', l: T('pm_COD') }], 'UPFRONT') + '</select></label><label class="f">' + T('deliveryFee') + ' <span class="mut" id="sl_feemin">(' + T('feeMin', money(S.d.settings.minDeliveryFee)) + ')</span><input id="sl_fee" inputmode="numeric" value="' + S.d.settings.defaultDeliveryFee + '"></label></div><div id="sl_zone" class="sub ok" style="margin:-6px 0 8px"></div>' +
     '<label class="f">' + T('feeMode') + '<select id="sl_feemode">' + opts([{ v: 'COLLECT', l: T('fm_COLLECT') }, { v: 'PREPAID', l: T('fm_PREPAID') }], 'COLLECT') + '</select></label></div></div>' +
     '<label class="f" id="sl_addr_wrap">' + T('address') + ' *<textarea id="sl_address" rows="2" placeholder="' + T('addressPh') + '"></textarea></label>' +
     '<div class="grid g2"><label class="f">' + T('saleType') + '<select id="sl_type">' + opts(['B2C', 'B2B'], 'B2C') + '</select></label>' +
@@ -975,20 +988,22 @@ function sellOnePage() {
     '<label class="f">' + T('reason') + '<select id="sl_reason">' + opts(L.reasons, '', '—') + '</select></label>' +
     '<label class="f">' + T('note') + '<input id="sl_note"></label></div>' +
     '<div class="card"><h2>🛍️ ' + T('items') + '</h2><div class="alert a-blue sm">💡 ' + T(isAgentU() ? 'priceRuleAgent' : 'priceRule') + '</div><div id="sl_items"></div><button class="btn sm" data-act="addItem">' + T('addItem') + '</button>' +
-    '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px"><div class="row" style="justify-content:space-between"><span>' + T('total') + '</span><span class="tot" id="sl_total">0</span></div>' +
+    '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px"><div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input class="in" id="sl_promo" placeholder="🏷️ ' + T('promo') + '" autocapitalize="characters" autocomplete="off"><button class="btn sm" id="sl_promoBtn" data-act="promoGo">' + T('promoApply') + '</button></div><div id="sl_cut" class="ok sm" style="margin-bottom:8px"></div><div class="row" style="justify-content:space-between"><span>' + T('total') + '</span><span class="tot" id="sl_total">0</span></div>' +
     '<div id="sl_extra" class="ok sm right"></div>' +
     '<div class="grid g2" style="margin-top:10px"><label class="f">' + T('paidNow') + '<input id="sl_paid" inputmode="numeric"></label><div><div class="sub">' + T('balance') + '</div><div class="tot" id="sl_bal">0</div></div></div>' + payFields('sl') +
     '<div id="sl_err" class="bad sm" style="margin-bottom:8px"></div><button class="btn acc" style="width:100%;padding:11px" data-act="saveSale" id="sl_save">✔ ' + T('saveSale') + '</button><div id="sl_msg" style="margin-top:10px"></div></div></div></div>';
 };
 AFTER.sell = function () {
   if (S.sellMode === 'bulk') return afterBulk();
+  S.promo = null; S.feeTyped = false; S.saleRef = uid6();
   drawItems(); $('#sl_client').addEventListener('input', clientPicked);
+  $('#sl_fee').addEventListener('input', () => { S.feeTyped = val('sl_fee') !== ''; }); $('#sl_address').addEventListener('input', zoneFill); $('#sl_promo').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ACT.promoGo($('#sl_promoBtn')); } }); $('#sl_promo').addEventListener('input', () => { if (S.promo) { S.promo = null; sellTotals(); } });
   if (S.prSale) { $('#sl_client').value = S.prSale.name; $('#sl_phone').value = S.prSale.phone || ''; $('#sl_cinfo').innerHTML = '<div class="alert a-ok" style="margin:6px 0 0">🎯 ' + esc(T('pr_saleFor', S.prSale.name)) + ' <button class="btn sm" data-act="prSaleX">✕</button></div>'; }
   S.dupClientId = '';
   ['sl_client', 'sl_phone'].forEach(id => $('#' + id).addEventListener('change', dupCheck));
-  const modes = () => { const agentSrc = sellSrc() === 'AGENT'; const m = agentSrc ? ['SELF', 'RIDER'] : ['RIDER', 'LATER'].concat(isAdmin() ? ['PICKUP'] : []); const cur = val('sl_dmode'); $('#sl_dmode').innerHTML = opts(m.map(v => ({ v: v, l: v === 'PICKUP' ? T('dm_PICKUP') : T('dm_' + v) })), m.indexOf(cur) >= 0 ? cur : m[0]); };
-  const showDel = () => { const m = val('sl_dmode'), del = m === 'RIDER' || m === 'LATER'; $('#sl_ridebox').style.display = m === 'RIDER' ? '' : 'none'; $('#sl_feebox').style.display = del ? '' : 'none'; $('#sl_addr_wrap').style.display = del ? '' : 'none'; const cod = del && val('sl_paymode') === 'COD'; $('#sl_paid').disabled = cod; if (cod) $('#sl_paid').value = ''; sellTotals(); };
-  modes(); showDel();
+  const modes = () => { const agentSrc = sellSrc() === 'AGENT'; const m = (agentSrc ? ['SELF', 'RIDER'] : ['RIDER', 'LATER'].concat(isAdmin() ? ['PICKUP'] : [])).concat(['BUS']); const cur = val('sl_dmode'); $('#sl_dmode').innerHTML = opts(m.map(v => ({ v: v, l: v === 'PICKUP' ? T('dm_PICKUP') : T('dm_' + v) })), m.indexOf(cur) >= 0 ? cur : m[0]); };
+  const showDel = () => { const m = val('sl_dmode'), bus = m === 'BUS', del = m === 'RIDER' || m === 'LATER'; $('#sl_busbox').style.display = bus ? '' : 'none'; $('#sl_paymode').disabled = bus; if (bus) $('#sl_paymode').value = 'UPFRONT'; $('#sl_paymode').parentElement.style.display = $('#sl_feemin').style.display = bus ? 'none' : ''; Array.from($('#sl_feemode').options).forEach(o => o.textContent = T((bus ? 'fm_BUS_' : 'fm_') + o.value)); $('#sl_ridebox').style.display = m === 'RIDER' ? '' : 'none'; $('#sl_feebox').style.display = del || bus ? '' : 'none'; if (S.lastDm !== m) { S.lastDm = m; S.feeTyped = false; zoneFill(); } $('#sl_addr_wrap').style.display = del ? '' : 'none'; const cod = del && val('sl_paymode') === 'COD'; $('#sl_paid').disabled = cod; if (cod) $('#sl_paid').value = ''; sellTotals(); };
+  S.lastDm = ''; modes(); showDel();
   $('#sl_dmode').addEventListener('change', showDel); ['sl_paymode', 'sl_feemode', 'sl_fee'].forEach(id => $('#' + id).addEventListener('input', showDel));
   if ($('#sl_src')) $('#sl_src').addEventListener('change', () => { S.cart = S.cart.map(it => ({ productId: '', qty: 1, price: '' })); modes(); showDel(); drawItems(); }); ['sl_paid', 'sl_type'].forEach(id => $('#' + id).addEventListener('input', () => { if (id === 'sl_type') drawItems(); else sellTotals(); })); };
 function findClientFromInput() {
@@ -998,10 +1013,13 @@ function findClientFromInput() {
 function clientPicked() {
   const c = findClientFromInput();
   $('#sl_cinfo').innerHTML = c ? esc(T('clientInfo', st(c.segment), c.orders, money(c.owes))) + (c.note ? ' · 📝 ' + esc(c.note) : '') : (val('sl_client') ? '➕ ' + T('newClient') : '');
-  if (c) { $('#sl_phone').value = c.phone || ''; $('#sl_phone2').value = c.phone2 || ''; $('#sl_address').value = c.address || ''; if (c.source) $('#sl_source').value = c.source; $('#sl_dup').innerHTML = ''; S.dupClientId = ''; }
+  if (c) { $('#sl_phone').value = c.phone || ''; $('#sl_phone2').value = c.phone2 || ''; $('#sl_address').value = c.address || ''; if (c.source) $('#sl_source').value = c.source; $('#sl_dup').innerHTML = ''; S.dupClientId = ''; zoneFill(); }
+  if ($('#sl_refw')) { $('#sl_refw').style.display = !c && val('sl_client') ? '' : 'none'; if (c) $('#sl_ref6').value = ''; }
+  giftShow(c ? c.id : '');
 }
+function giftShow(id) { const x = id ? giftOf(id)[0] : null; $('#sl_gift').innerHTML = x ? '<div class="alert a-ok">🎁 ' + esc(T('promoHas', x.code, x.type === 'PCT' ? x.amount + ' %' : money(x.amount))) + ' <button class="btn sm" data-act="promoUse" data-c="' + esc(x.code) + '">' + T('promoUse') + '</button></div>' : ''; }
 async function dupCheck() {
-  if (findClientFromInput()) return;
+  if (S.offline || findClientFromInput()) return;
   const name = val('sl_client').split(' · ')[0], phone = val('sl_phone');
   const box = $('#sl_dup'); S.dupClientId = '';
   if (!name && phone.replace(/\D/g, '').length < 6) { box.innerHTML = ''; return; }
@@ -1012,17 +1030,19 @@ async function dupCheck() {
     if (r.match === 'exact') box.innerHTML = '<div class="alert a-ok">' + esc(T('dupExact', r.clientName, r.phone, owner)) + (r.orders ? ' · ' + r.orders + ' ' + T('orders').toLowerCase() + ' · ' + st(r.segment) : '') + '</div>';
     else if (r.match === 'phone') box.innerHTML = '<div class="alert a-warn">' + esc(T('dupPhone', r.clientName, owner)) + '</div>';
     else box.innerHTML = '<div class="alert a-blue">' + esc(T('dupName', r.clientName, r.phone)) + '</div>';
-    if (r.clientId) { S.dupClientId = r.clientId; if (!val('sl_phone2') && r.phone2) $('#sl_phone2').value = r.phone2; if (!val('sl_address') && r.address) $('#sl_address').value = r.address; $('#sl_cinfo').innerHTML = ''; }
+    if (r.clientId) { S.dupClientId = r.clientId; if ($('#sl_refw')) $('#sl_refw').style.display = 'none'; giftShow(r.clientId); if (!val('sl_phone2') && r.phone2) $('#sl_phone2').value = r.phone2; if (!val('sl_address') && r.address) $('#sl_address').value = r.address; $('#sl_cinfo').innerHTML = ''; zoneFill(); }
   } catch (e) { }
 }
+/** The client who sent this new client. */
+function refId6() { const v = val('sl_ref6'); if (!v || ($('#sl_refw') && $('#sl_refw').style.display === 'none')) return ''; const c = S.d.clients.find(x => (x.name + (x.phone ? ' · ' + x.phone : '')) === v); return c ? c.id : ''; }
 function sellSrc() { return $('#sl_src') ? val('sl_src') : 'OFFICE'; }
 function sellAvail(p) { if (sellSrc() === 'AGENT') { const r = (S.d.myStock || []).find(x => x.productId === p.id); return r ? r.available : 0; } return n0(p.left); }
 function sellRate(p) { if (!isAgentU()) return null; if (sellSrc() === 'AGENT') { const a = (S.d.myAssignments || []).filter(x => x.productId === p.id && ['CONFIRMED', 'DISCREPANCY', 'RESOLVED'].indexOf(x.status) >= 0); return a.length ? n0(a[0].commissionPct) : null; } return (S.d.officeRates || {})[p.id]; }
 function floorFor(p) { return val('sl_type') === 'B2B' ? n0(p.b2bPrice || p.price) : n0(p.price); }
 function drawItems() {
-  const prods = S.d.products.filter(p => p.active && (sellSrc() !== 'AGENT' || sellAvail(p) > 0));
+  const prods = prodSort(S.d.products.filter(p => p.active && !p.shell && (sellSrc() !== 'AGENT' || sellAvail(p) > 0)));
   $('#sl_items').innerHTML = '<table class="items"><thead><tr><th>' + T('product') + '</th><th style="width:70px">' + T('qty') + '</th><th style="width:110px">' + T('price') + '</th><th style="width:28px"></th></tr></thead><tbody>' +
-    S.cart.map((it, i) => '<tr><td><select data-i="' + i + '" data-k="productId" class="cart">' + opts(prods.map(p => ({ v: p.id, l: p.name + ' · ' + intf(floorFor(p)) + ' (' + intf(sellAvail(p)) + ')' })), it.productId, '—') + '</select><div class="sub" id="ci_' + i + '"></div></td>' +
+    S.cart.map((it, i) => '<tr><td><select data-i="' + i + '" data-k="productId" class="cart">' + opts(prods.map(p => ({ v: p.id, l: p.name + ' · ' + intf(floorFor(p)) + ' (' + intf(sellAvail(p)) + ')' })), it.productId, '—') + '</select><div class="row" style="flex-wrap:nowrap;margin-top:4px">' + thumb(prods.find(p => p.id === it.productId), 44) + '<div class="sub" id="ci_' + i + '"></div></div></td>' +
       '<td><input data-i="' + i + '" data-k="qty" class="cart" inputmode="numeric" value="' + esc(it.qty) + '"></td><td><input data-i="' + i + '" data-k="price" class="cart" inputmode="numeric" value="' + esc(it.price) + '"></td>' +
       '<td><button class="btn sm" data-act="rmItem" data-i="' + i + '">✕</button></td></tr>').join('') + '</tbody></table>';
   $$('.cart').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', e => {
@@ -1050,7 +1070,10 @@ function sellTotals() {
     if (need[p.id] > sellAvail(p)) { msg = '⛔ ' + T('noStockLine', intf(sellAvail(p))); cls = 'bad sm'; err = err || T('ERR_STOCK', p.name, intf(sellAvail(p))); }
     info.className = cls; info.innerHTML = msg;
   });
-  const dm = $('#sl_dmode') ? val('sl_dmode') : '', del = dm === 'RIDER' || dm === 'LATER';
+  const dm = $('#sl_dmode') ? val('sl_dmode') : '', del = dm === 'RIDER' || dm === 'LATER' || dm === 'BUS';
+  const cut = promoCut(total); total -= cut;
+  if ($('#sl_cut')) $('#sl_cut').innerHTML = S.promo ? '🏷️ <b>' + esc(S.promo.code) + '</b> · ' + T('promoOk', money(cut)) + ' <a href="#" data-act="promoX">✕</a>' : '';
+  if (S.promo) extra = 0; // worked out by the server on the reduced price
   if (del && val('sl_feemode') === 'PREPAID') total += n0(val('sl_fee'));
   $('#sl_total').textContent = money(total);
   $('#sl_extra').innerHTML = extra ? '🎉 ' + T('extraLine', money(extra)) : '';
@@ -1084,7 +1107,9 @@ function openInvoice(id) {
   h += '<div style="margin:14px 0">' + table([T('product'), '>' + T('qty'), '>' + T('price'), '>' + T('total')], lines.map(l => '<tr><td>' + esc(l.productName) + (l.extra > 0 ? ' <span class="ok sm">(+' + money(l.extra) + ')</span>' : '') + '</td><td class="num">' + intf(l.qty) + '</td><td class="num">' + money(l.unitPrice) + '</td><td class="num">' + money(l.amount) + '</td></tr>')) + '</div>';
   h += '<div class="grid g3" style="margin-bottom:14px">' + kpi(T('total'), money(i.total)) + kpi(T('paid'), money(i.paid), '', 'ok') + kpi(T('balance'), money(i.balance), '', i.balance > 0 ? 'bad' : '') + '</div>';
   const myRide = (S.d.sellerRides || []).filter(r => r.invoiceId === id)[0];
-  if (i.deliveryStatus && i.deliveryStatus !== 'DELIVERED' && i.delivery !== 'PICKUP' && i.delivery !== 'AGENT' && (isAdmin() || i.sellerId === S.d.user.id)) h += '<div class="row" style="margin:8px 0">' + (i.riderName ? '<span class="pill p-blue">🛵 ' + esc(i.riderName) + ' · ' + esc(timeOf(i.scheduledAt)) + (myRide ? ' · ' + st(myRide.status) : '') + '</span>' : '') + (myRide && myRide.confirmCode ? '<span class="pill">🔑 ' + codeCell(myRide) + '</span>' : '') + '<button class="btn sm" data-act="assign" data-id="' + esc(id) + '">🛵 ' + (i.riderName ? T('reassign') : T('assignRider')) + '</button>' + (myRide && ['OFFERED', 'ACCEPTED', 'PICKED'].indexOf(myRide.status) >= 0 ? '<button class="btn sm" data-act="rideTimeM" data-id="' + myRide.id + '" data-t="' + esc(myRide.scheduledAt) + '">' + T('rd_time') + '</button>' : '') + '</div>';
+  if (i.deliveryStatus && i.deliveryStatus !== 'DELIVERED' && i.delivery !== 'PICKUP' && i.delivery !== 'AGENT' && i.delivery !== 'BUS' && (isAdmin() || i.sellerId === S.d.user.id)) h += '<div class="row" style="margin:8px 0">' + (i.riderName ? '<span class="pill p-blue">🛵 ' + esc(i.riderName) + ' · ' + esc(timeOf(i.scheduledAt)) + (myRide ? ' · ' + st(myRide.status) : '') + '</span>' : '') + (myRide && myRide.confirmCode ? '<span class="pill">🔑 ' + codeCell(myRide) + '</span>' : '') + '<button class="btn sm" data-act="assign" data-id="' + esc(id) + '">🛵 ' + (i.riderName ? T('reassign') : T('assignRider')) + '</button>' + (myRide && ['OFFERED', 'ACCEPTED', 'PICKED'].indexOf(myRide.status) >= 0 ? '<button class="btn sm" data-act="rideTimeM" data-id="' + myRide.id + '" data-t="' + esc(myRide.scheduledAt) + '">' + T('rd_time') + '</button>' : '') + '</div>';
+  if (n0(i.discount)) h += '<p class="ok">🏷️ ' + esc(i.promoCode) + ' · ' + T('promoOk', money(i.discount)) + '</p>';
+  if (i.delivery === 'BUS') h += '<div class="alert a-blue">🚌 ' + esc([i.shipTown, i.shipCompany, i.shipRef ? 'n° ' + i.shipRef : '', i.shipPhone, i.shippedAt].filter(Boolean).join(' · ')) + ((d.busOrders || []).some(x => x.id === id) ? '<div class="row" style="margin-top:8px">' + busBtns(i) + '</div>' : '') + '</div>';
   if (i.payMode || i.deliveryFee) h += '<p class="sm">' + (i.payMode ? pill(i.payMode) + ' ' : '') + (n0(i.deliveryFee) ? T('deliveryFee') + ' ' + money(i.deliveryFee) + ' ' + pill(i.feeMode) : '') + '</p>';
   if (i.channel) h += '<p>' + pill(i.channel) + ' ' + pill(i.orderStatus) + (i.payDest ? ' ' + pill(i.payDest) : '') + (lines.some(l => l.commission > 0) ? ' · 💰 ' + T('commissionL') + ': ' + money(lines.reduce((a, l) => a + n0(l.commission), 0)) : '') + '</p>';
   const allP = (S.d.myPayments || []).filter(p => p.invoiceId === id);
@@ -1093,11 +1118,11 @@ function openInvoice(id) {
   if (i.note) h += '<p>📝 ' + esc(i.note) + '</p>';
   if (i.deliveryStatus) h += '<div class="alert ' + (i.deliveryStatus === 'DELIVERED' ? 'a-ok' : 'a-warn') + '" style="margin-top:10px">🚚 ' + pill(i.deliveryStatus) + ' ' + (i.address ? esc(i.address) + ' <a class="wa" target="_blank" href="https://www.google.com/maps/search/' + encodeURIComponent(i.address) + '">📍 ' + T('map') + '</a>' : '') +
     ' · ' + esc(i.phone) + (i.phone2 ? ' / ' + esc(i.phone2) : '') + telLink(i.phone) + telLink(i.phone2) + (i.deliveredAt ? ' · ' + esc(i.deliveredAt) + ' (' + esc(i.deliveredBy) + ')' : '') + (i.deliveryNote ? '<br>' + esc(i.deliveryNote) : '') +
-    (isAdmin() && i.deliveryStatus !== 'DELIVERED' ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="dlv" data-s="ON THE WAY" data-id="' + esc(id) + '">🛵 ' + T('markOut') + '</button><button class="btn sm acc" data-act="dlv" data-s="DELIVERED" data-id="' + esc(id) + '">' + T('markDelivered') + '</button><button class="btn sm bad" data-act="dlvFail" data-id="' + esc(id) + '">' + T('markFailed') + '</button></div>' : '') + '</div>';
+    (isAdmin() && i.deliveryStatus !== 'DELIVERED' && i.delivery !== 'BUS' ? '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="dlv" data-s="ON THE WAY" data-id="' + esc(id) + '">🛵 ' + T('markOut') + '</button><button class="btn sm acc" data-act="dlv" data-s="DELIVERED" data-id="' + esc(id) + '">' + T('markDelivered') + '</button><button class="btn sm bad" data-act="dlvFail" data-id="' + esc(id) + '">' + T('markFailed') + '</button></div>' : '') + '</div>';
   h += '<div class="row" style="margin-top:14px">' + wa(i.phone, waText, T('sendWA')) +
     (i.sentAt ? '<span class="pill p-ok">' + T('sent') + ' · ' + esc(i.sentVia) + ' · ' + esc(i.sentAt) + '</span> <button class="btn sm" data-act="unsent" data-id="' + esc(id) + '">' + T('unmark') + '</button>'
       : '<select class="in" id="iv_via" style="width:auto">' + opts(['WhatsApp', 'Email', 'Printed', 'SMS']) + '</select><button class="btn sm pri" data-act="sent" data-id="' + esc(id) + '">' + T('markSent') + '</button>') + '</div>';
-  h += '<div class="row" style="margin-top:10px"><button class="btn sm" data-act="printInv" data-id="' + esc(id) + '">🖨️ ' + T('print') + '</button><button class="btn sm" data-act="emailInv" data-id="' + esc(id) + '">📧 ' + T('emailPdf') + '</button>' +
+  h += '<div class="row" style="margin-top:10px"><button class="btn sm" data-act="printInv" data-id="' + esc(id) + '">🖨️ ' + T('print') + '</button><button class="btn sm" data-act="ticket" data-id="' + esc(id) + '">🧾 ' + T('ticket') + '</button>' + (can('sell') ? '<button class="btn sm" data-act="sellAgain" data-id="' + esc(id) + '">🔁 ' + T('again') + '</button>' : '') + '<button class="btn sm" data-act="emailInv" data-id="' + esc(id) + '">📧 ' + T('emailPdf') + '</button>' +
     (i.balance > 0 ? '<button class="btn sm acc" data-act="pay" data-id="' + esc(id) + '">💵 ' + T('recordPay') + '</button>' : '') +
     (isAdmin() ? '<button class="btn sm bad" data-act="voidInv" data-id="' + esc(id) + '">' + T('voidInv') + '</button>' : '') + '</div>';
   modal(T('invoice') + ' ' + id, h, true);
@@ -1150,7 +1175,7 @@ PAGE.clients = function () {
   const seg = k => all.filter(c => c.segment === k).length;
   const segs = ['VIP', 'LOYAL', 'NEW', 'ONE-TIME', 'AT RISK', 'LOST', 'PROSPECT'];
   return '<div class="grid g4" style="margin-bottom:16px">' + kpi(T('clients'), all.length) + kpi(T('comeBack'), pct(buyers.length ? buyers.filter(c => c.orders >= 2).length / buyers.length : 0)) + kpi(T('atRisk'), seg('AT RISK'), '', 'warn') + kpi(T('vip'), seg('VIP'), T('lost') + ': ' + seg('LOST'), 'ok') + '</div>' +
-    '<div class="row" style="margin-bottom:10px"><input class="in" id="cl_q" style="max-width:260px" placeholder="' + T('search') + '" value="' + esc(f.q) + '"><button class="btn" data-act="clientNew">' + T('addClient') + '</button></div>' +
+    '<div class="row" style="margin-bottom:10px"><input class="in" id="cl_q" style="max-width:260px" placeholder="' + T('search') + '" value="' + esc(f.q) + '"><button class="btn" data-act="clientNew">' + T('addClient') + '</button>' + (isAdmin() ? '<button class="btn" data-act="mgFind">👥 ' + T('mg_btn') + '</button>' : '') + '</div>' +
     '<div class="chips"><button data-act="seg" data-v="" class="' + (!f.seg ? 'on' : '') + '">' + T('all') + ' (' + all.length + ')</button>' + segs.filter(s => seg(s)).map(s => '<button data-act="seg" data-v="' + s + '" class="' + (f.seg === s ? 'on' : '') + '">' + st(s) + ' (' + seg(s) + ')</button>').join('') + '</div>' +
     card('👥 ' + T('clients') + ' <span class="mut sm">' + T('segHelp') + '</span>', table([T('client'), T('phone'), '>' + T('orders'), '>' + T('spent'), T('lastBuy'), T('days'), '>' + T('owed'), T('segment'), T('owner'), ''], list.map(c => '<tr class="click" data-act="client" data-id="' + c.id + '"><td class="b">' + esc(c.name) + '</td><td>' + esc(c.phone) + '</td><td class="num">' + c.orders + '</td><td class="num">' + money(c.spent) + '</td><td>' + fd(c.last) + '</td><td>' + esc(c.days) + '</td><td class="num ' + (c.owes > 0 ? 'bad' : '') + '">' + (c.owes ? money(c.owes) : '') + '</td><td>' + pill(c.segment) + '</td><td class="mut">' + esc(c.ownerName || '—') + (c.ownerInactive && c.ownerName ? ' <span class="pill p-warn">' + T('inactive') + '</span>' : '') + '</td><td>' + wa(c.phone) + '</td></tr>')));
 };
@@ -1166,7 +1191,8 @@ function openClient(id) {
     (isAdmin() ? '<label class="f">' + T('owner') + '<select id="ce_owner">' + opts(d.users.filter(u => u.active).map(u => ({ v: u.id, l: u.name + ' · ' + T('r_' + u.role) })), c.ownerId, '—') + '</select></label>' : '<p class="sub">' + T('owner') + ': <b>' + esc(c.ownerName || '—') + '</b>' + (c.ownerInactive && c.ownerName ? ' (' + T('ownerInactive') + ')' : '') + '</p>') +
     '<div class="grid g2"><label class="f">' + T('source') + '<select id="ce_source"' + (canEdit ? '' : ' disabled') + '>' + opts(d.lists.sources, c.source, '—') + '</select></label><label class="f">' + T('note') + '<input id="ce_note" value="' + esc(c.note) + '"' + (canEdit ? '' : ' disabled') + '></label></div>' +
     '<div class="row" style="margin-bottom:14px">' + (canEdit ? '<button class="btn pri sm" data-act="saveClient" data-id="' + id + '">' + T('save') + '</button>' : '') + wa(c.phone) + (can('followup') ? '<button class="btn sm" data-act="addCall" data-id="' + id + '">' + T('addCall') + '</button>' : '') + (can('sell') ? '<button class="btn sm acc" data-act="sellTo" data-id="' + id + '">🛒 ' + T('sell') + '</button>' : '') + '</div>';
-  h += '<div class="sub b">' + T('history') + '</div>' + table([T('date'), T('invoice'), '>' + T('total'), '>' + T('balance'), T('seller')], inv.map(i => '<tr class="click" data-act="inv" data-id="' + esc(i.id) + '"><td>' + fd(i.date) + '</td><td>' + esc(i.id) + '</td><td class="num">' + money(i.total) + '</td><td class="num">' + money(i.balance) + '</td><td class="mut">' + esc(i.sellerName) + '</td></tr>'));
+  giftOf(id).forEach(x => h += '<div class="alert a-ok">🎁 ' + T('gift') + ' : <b>' + esc(x.code) + '</b> (−' + (x.type === 'PCT' ? x.amount + ' %' : money(x.amount)) + ', ' + T('until', fd(x.endDate)) + ') ' + giftWA(c, x) + '</div>');
+  h += '<div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="sub b">' + T('history') + '</span><button class="btn sm" data-act="hist" data-id="' + id + '">📖 ' + T('hi_title') + '</button></div>' + table([T('date'), T('invoice'), '>' + T('total'), '>' + T('balance'), T('seller'), ''], inv.map(i => '<tr class="click" data-act="inv" data-id="' + esc(i.id) + '"><td>' + fd(i.date) + '</td><td>' + esc(i.id) + '</td><td class="num">' + money(i.total) + '</td><td class="num">' + money(i.balance) + '</td><td class="mut">' + esc(i.sellerName) + '</td><td>' + (can('sell') ? '<button class="btn sm" data-act="sellAgain" data-id="' + esc(i.id) + '" title="' + T('again') + '">🔁</button>' : '') + '</td></tr>'));
   if (fus.length) h += '<div class="sub b" style="margin-top:12px">' + T('followup') + '</div>' + table([T('due'), T('type'), T('status'), T('result')], fus.map(f => '<tr><td>' + fd(f.due) + '</td><td>' + pill(f.type) + '</td><td>' + pill(f.status) + '</td><td>' + esc(f.result) + '</td></tr>'));
   modal('👤 ' + c.name, h, true);
 }
@@ -1235,11 +1261,11 @@ function addCallModal(clientId) {
 // ---------- MARKETING
 PAGE.marketing = function () {
   const f = S.f.mk || (S.f.mk = { p: 'thismonth' });
-  return '<div class="row" style="margin-bottom:12px">' + periodSel('mk_p', f.p) + '</div><div id="mk_body" class="loading">' + T('loading') + '</div>';
+  return '<div class="row" style="margin-bottom:12px">' + periodSel('mk_p', f.p) + '</div>' + promoCard() + '<div id="mk_bt"></div><div id="mk_body" class="loading">' + T('loading') + '</div>';
 };
 AFTER.marketing = async function () {
   $('#mk_p').onchange = e => { S.f.mk.p = e.target.value; go('marketing'); };
-  const [a, b] = period(S.f.mk.p);
+  const [a, b] = period(S.f.mk.p); bestTimesInto('mk_bt', a, b);
   try {
     const m = await api('marketing', { from: a, to: b });
     const tb = list => table([T('source'), '>' + T('customers'), '>' + T('newCustomers'), '>' + T('orders'), '>' + T('revenue')], list.map(x => '<tr><td>' + esc(x.k) + '</td><td class="num">' + x.clients + '</td><td class="num">' + x.newClients + '</td><td class="num">' + x.orders + '</td><td class="num b">' + money(x.revenue) + '</td></tr>'));
@@ -1257,25 +1283,25 @@ function stockOffice() {
   const sum = k => P.reduce((a, p) => a + n0(p[k]), 0);
   let h = '<div class="grid g4" style="margin-bottom:16px">' + kpi(T('products'), P.filter(p => p.active).length) + kpi(T('toOrder'), P.filter(p => p.active && (p.action === 'ORDER NOW' || p.action === 'OUT OF STOCK')).length, '', 'bad') +
     (fin ? kpi(T('stockValue'), money(sum('value'))) + kpi(T('deadCash'), money(sum('dead')), T('orderCost') + ': ' + money(sum('orderCost')), 'warn') : kpi(T('outStock'), P.filter(p => p.status === 'OUT').length) + kpi(T('refill'), P.filter(p => p.status === 'REFILL').length)) + '</div>';
-  if (fin) h += card('🚚 ' + T('receive'), '<div class="grid g4"><label class="f">' + T('product') + '<select id="rc_prod">' + opts(P.map(p => ({ v: p.id, l: p.name + ' (' + intf(p.left) + ')' })), '', '—') + '</select></label><label class="f">' + T('qtyReceived') + '<input id="rc_qty" inputmode="numeric"></label>' +
+  if (fin) h += card('🚚 ' + T('receive'), '<div class="grid g4"><label class="f">' + T('product') + '<select id="rc_prod">' + opts(prodSort(P.filter(p => p.active && !p.hasVariants || p.parentId)).map(p => ({ v: p.id, l: p.name + ' (' + intf(p.left) + ')' })), '', '—') + '</select></label><label class="f">' + T('qtyReceived') + '<input id="rc_qty" inputmode="numeric"></label>' +
     (fin ? '<label class="f">' + T('newCost') + '<input id="rc_cost" inputmode="numeric"></label><label class="f">' + T('newPrice') + '<input id="rc_price" inputmode="numeric"></label>' : '') + '</div>' +
     '<div class="row">' + (fin ? '<label class="row sm"><input type="checkbox" id="rc_exp" checked> ' + T('logExpense') + '</label>' : '') + (isAdmin() ? '<label class="row sm"><input type="checkbox" id="rc_adj"> ' + T('adjust') + '</label>' : '') + '<button class="btn pri" data-act="receive">✔ ' + T('receive') + '</button></div>');
-  const heads = [T('product'), T('category'), '>' + T('price'), '>' + T('b2bPrice')].concat(fin ? ['>' + T('cost'), '>' + T('margin')] : []).concat(['>' + T('office'), '>' + T('withAgents'), '>' + T('sold30'), '>' + T('cover'), T('status'), T('action'), T('movement')]).concat(fin ? ['>' + T('value')] : []);
-  const rows = P.slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => '<tr class="' + (fin ? 'click' : '') + '"' + (fin ? ' data-act="prodEdit" data-id="' + p.id + '"' : '') + ' style="' + (p.active ? '' : 'opacity:.5') + '"><td class="b">' + esc(p.name) + '</td><td class="mut">' + esc(p.category) + '</td><td class="num">' + money(p.price) + '</td><td class="num">' + money(p.b2bPrice) + '</td>' +
-    (fin ? '<td class="num">' + money(p.cost) + '</td><td class="num">' + pct(p.margin) + '</td>' : '') + '<td class="num b">' + intf(p.office) + (p.reserved ? '<div class="sub">−' + p.reserved + ' ' + T('reserved').toLowerCase() + '</div>' : '') + '</td><td class="num">' + intf(p.agentsHeld) + '</td><td class="num">' + intf(p.sold30) + '</td><td class="num">' + esc(p.cover) + '</td><td>' + pill(p.status) + '</td><td>' + pill(p.action) + '</td><td>' + pill(p.movement) + '</td>' + (fin ? '<td class="num">' + money(p.value) + '</td>' : '') + '</tr>');
+  const heads = [T('product'), T('category'), '>' + T('price'), '>' + T('b2bPrice')].concat(fin ? ['>' + T('cost'), '>' + T('margin')] : []).concat(['>' + T('office'), '>' + T('withAgents'), '>' + T('sold30'), '>' + T('outIn'), T('status'), T('action'), T('movement')]).concat(fin ? ['>' + T('value')] : []);
+  const rows = prodSort(P).map(p => '<tr class="' + (fin ? 'click' : '') + '"' + (fin ? ' data-act="prodEdit" data-id="' + p.id + '"' : '') + ' style="' + (p.active ? '' : 'opacity:.5') + '"><td class="b"><div class="row" style="flex-wrap:nowrap;' + (p.parentId ? 'padding-left:14px;font-weight:400' : '') + '">' + thumb(p, 36) + '<span>' + (p.parentId ? '↳ ' + esc([p.size, p.color].filter(Boolean).join(' / ')) : esc(p.name)) + (p.hasVariants && !p.parentId ? '<div class="sub">👗 ' + intf(n0(p.variantsLeft) + n0(p.left)) + ' ' + T('left') + '</div>' : '') + '</span></div></td><td class="mut">' + esc(p.category) + '</td><td class="num">' + money(p.price) + '</td><td class="num">' + money(p.b2bPrice) + '</td>' +
+    (fin ? '<td class="num">' + money(p.cost) + '</td><td class="num">' + pct(p.margin) + '</td>' : '') + '<td class="num b">' + intf(p.office) + (p.reserved ? '<div class="sub">−' + p.reserved + ' ' + T('reserved').toLowerCase() + '</div>' : '') + '</td><td class="num">' + intf(p.agentsHeld) + '</td><td class="num">' + intf(p.sold30) + '</td><td class="num">' + outTxt(p) + '</td><td>' + (p.shell ? '' : pill(p.status)) + '</td><td>' + pill(p.action) + '</td><td>' + pill(p.movement) + '</td>' + (fin ? '<td class="num">' + money(p.value) + '</td>' : '') + '</tr>');
   h += card('📦 ' + T('myProducts'), table(heads, rows), (fin || d.user.role === 'staff') ? '<button class="btn sm" data-act="prodNew">' + T('addProduct') + '</button>' : '');
   const re = P.filter(p => p.active && p.orderQty > 0 || p.action === 'OUT OF STOCK');
-  h += card('🔁 ' + T('smartReorder'), table([T('product'), '>' + T('sold30'), '>' + T('left'), '>' + T('cover'), '>' + T('orderQty'), T('action')].concat(fin ? ['>' + T('orderCost')] : []), re.map(p => '<tr><td>' + esc(p.name) + '</td><td class="num">' + intf(p.sold30) + '</td><td class="num">' + intf(p.left) + '</td><td class="num">' + esc(p.cover) + '</td><td class="num b">' + intf(p.orderQty) + '</td><td>' + pill(p.action) + '</td>' + (fin ? '<td class="num">' + money(p.orderCost) + '</td>' : '') + '</tr>')));
+  h += card('🔁 ' + T('smartReorder'), table([T('product'), '>' + T('sold30'), '>' + T('left'), '>' + T('outIn'), '>' + T('orderQty'), T('action')].concat(fin ? ['>' + T('orderCost')] : []), re.map(p => '<tr><td>' + esc(p.name) + '</td><td class="num">' + intf(p.sold30) + '</td><td class="num">' + intf(p.left) + '</td><td class="num">' + outTxt(p) + '</td><td class="num b">' + intf(p.orderQty) + '</td><td>' + pill(p.action) + '</td>' + (fin ? '<td class="num">' + money(p.orderCost) + '</td>' : '') + '</tr>')));
   return h;
 };
 function productModal(id) {
   const d = S.d, fin = d.user.finance, p = id ? d.products.find(x => x.id === id) : { name: '', category: d.lists.categories[0], price: '', cost: '', b2bPrice: '', minStock: '', active: true, b2bSet: false };
-  modal(id ? p.name : T('addProduct'), '<label class="f">' + T('name') + '<input id="pr_name" value="' + esc(p.name) + '"></label>' +
-    '<div class="grid g2"><label class="f">' + T('category') + '<select id="pr_cat">' + opts(d.lists.categories, p.category) + '</select></label><label class="f">' + T('min') + '<input id="pr_min" inputmode="numeric" value="' + esc(id && p.minStock === d.settings.minStock ? '' : p.minStock) + '" placeholder="' + d.settings.minStock + '"></label></div>' +
+  modal(id ? p.name : T('addProduct'), photoBlock(p, id) + '<label class="f">' + T('name') + '<input id="pr_name" value="' + esc(p.name) + '"></label>' +
+    '<div class="grid g2"><label class="f">' + T('category') + '<select id="pr_cat">' + opts(d.lists.categories.concat(p.category && d.lists.categories.indexOf(p.category) < 0 ? [p.category] : []), p.category) + '</select></label><label class="f">' + T('min') + '<input id="pr_min" inputmode="numeric" value="' + esc(id && p.minStock === d.settings.minStock ? '' : p.minStock) + '" placeholder="' + d.settings.minStock + '"></label></div>' +
     '<div class="grid g3">' + (fin ? '<label class="f">' + T('cost') + '<input id="pr_cost" inputmode="numeric" value="' + esc(p.cost) + '"></label>' : '') + '<label class="f">' + T('price') + '<input id="pr_price" inputmode="numeric" value="' + esc(p.price) + '"></label>' +
     (fin ? '<label class="f">' + T('b2bPrice') + ' <span class="mut">(' + T('b2bAuto') + ')</span><input id="pr_b2b" inputmode="numeric" value="' + esc(p.b2bSet ? p.b2bPrice : '') + '"></label>' : '') + '</div>' +
     '<div class="grid g2"><label class="f">' + T('reorderLevel') + '<input id="pr_reorder" inputmode="numeric" value="' + esc(id && p.reorderLevel !== p.minStock ? p.reorderLevel : '') + '" placeholder="' + esc(id ? p.minStock : d.settings.minStock) + '"></label>' + (isAdmin() ? '<label class="f">' + T('commissionPct') + ' <span class="mut">' + T('defaultRate') + '</span><input id="pr_comm" inputmode="decimal" value="' + esc(id ? p.commissionPct : '') + '" placeholder="' + d.settings.defaultCommission + '"></label>' : '') + '</div>' +
-    (id ? '<label class="row sm" style="margin-bottom:10px"><input type="checkbox" id="pr_active"' + (p.active ? ' checked' : '') + '> ' + T('activeProd') + '</label>' : '<label class="f">' + T('openingQty') + '<input id="pr_open" inputmode="numeric"></label>') +
+    (id ? '<label class="row sm" style="margin-bottom:10px"><input type="checkbox" id="pr_active"' + (p.active ? ' checked' : '') + '> ' + T('activeProd') + '</label>' : (isAdmin() ? '<label class="f">' + T('openingQty') + '<input id="pr_open" inputmode="numeric"></label>' : '')) + variantBlock(p, id) +
     '<button class="btn pri" data-act="prodSave" data-id="' + (id || '') + '">' + T('save') + '</button>');
 }
 
@@ -1307,17 +1333,18 @@ PAGE.expenses = function () {
   const month = d.expenses.filter(e => e.date >= m0);
   const isOne = e => e.kind === 'One-off' || /one-off/i.test(e.type);
   let h = card('➕ ' + T('addExpense'), '<div class="grid g4"><label class="f">' + T('date') + '<input type="date" id="ex_date" value="' + t + '"></label><label class="f">' + T('type') + '<select id="ex_type">' + opts(L.expenseTypes) + '</select></label><label class="f">' + T('amount') + '<input id="ex_amt" inputmode="numeric"></label><label class="f">' + T('method') + '<select id="ex_method">' + opts(L.methods) + '</select></label></div>' +
-    '<label class="f">' + T('description') + '<input id="ex_desc"></label><div class="row"><button class="btn pri" data-act="addExp">' + T('save') + '</button><span class="mut sm">' + T('oneOffHelp') + '</span></div>');
+    '<div class="grid g2"><label class="f">' + T('description') + '<input id="ex_desc"></label><label class="f">📷 ' + T('receiptPhoto') + ' ' + T('signOpt') + fileInput('ex_proof') + '</label></div><div class="row"><button class="btn pri" data-act="addExp">' + T('save') + '</button><span class="mut sm">' + T('oneOffHelp') + '</span></div>');
   if (fin) h = '<div class="grid g3" style="margin-bottom:16px">' + kpi(T('running') + ' · ' + T('thisMonth'), money(month.filter(e => !isOne(e)).reduce((a, e) => a + e.amount, 0))) + kpi(T('oneOff'), money(month.filter(isOne).reduce((a, e) => a + e.amount, 0))) + kpi(T('allExp'), money(month.reduce((a, e) => a + e.amount, 0))) + '</div>' + h;
-  h += card('💸 ' + T('expenses'), table([T('date'), T('type'), T('description'), '>' + T('amount'), T('method'), T('kind'), T('by'), ''], d.expenses.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 300).map(e => '<tr><td>' + fd(e.date) + '</td><td>' + esc(e.type) + '</td><td>' + esc(e.description) + '</td><td class="num b">' + money(e.amount) + '</td><td>' + esc(e.method) + '</td><td>' + pill(isOne(e) ? 'One-off' : 'Running') + '</td><td class="mut">' + esc(e.byName) + '</td><td>' + (isAdmin() ? '<button class="btn sm bad" data-act="delExp" data-id="' + e.id + '">✕</button>' : '') + '</td></tr>')));
+  h += closingCard() + (fin ? '<div class="grid g2"><div>' + budgetCard() + '</div><div>' + recurCard() + '</div></div>' : '');
+  h += card('💸 ' + T('expenses'), table([T('date'), T('type'), T('description'), '>' + T('amount'), T('method'), T('kind'), T('by'), ''], d.expenses.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 300).map(e => '<tr><td>' + fd(e.date) + '</td><td>' + esc(e.type) + '</td><td>' + esc(e.description) + (e.proofUrl ? ' <a class="wa" target="_blank" href="' + esc(e.proofUrl) + '">📎</a>' : '') + '</td><td class="num b">' + money(e.amount) + '</td><td>' + esc(e.method) + '</td><td>' + pill(isOne(e) ? 'One-off' : 'Running') + '</td><td class="mut">' + esc(e.byName) + '</td><td>' + (isAdmin() ? '<button class="btn sm bad" data-act="delExp" data-id="' + e.id + '">✕</button>' : '') + '</td></tr>')));
   return h;
 };
 
 // ---------- DASHBOARD
-PAGE.dashboard = function () { return '<div id="db_body" class="loading">' + T('loading') + '</div>'; };
+PAGE.dashboard = function () { return '<div id="db_bt"></div><div id="db_body" class="loading">' + T('loading') + '</div>'; };
 AFTER.dashboard = async function () {
   const d = S.d, s = d.settings, t = today();
-  const [lmA, lmB] = period('lastmonth');
+  const [lmA, lmB] = period('lastmonth'); bestTimesInto('db_bt', addDays(t, -90), t);
   try {
     const r = await api('stats', { fromA: '2000-01-01', toA: t, fromB: lmA, toB: lmB });
     const A = r.a, M = d.stats.month, LM = r.b, Y = d.stats.year;
@@ -1353,7 +1380,7 @@ AFTER.reports = async function () {
   try {
     const r = await api('stats', { fromA: a1, toA: a2, fromB: b1, toB: b2 });
     const A = r.a, B = r.b;
-    const M = [['revenue', 'm'], ['cogs', 'm'], ['gross', 'm'], ['running', 'm'], ['bonus', 'm', 'bonuses'], ['net', 'm'], ['margin', 'p', 'netMargin'], ['avgDailyProfit', 'm', 'avgDaily'], ['orders', 'n'], ['units', 'n'], ['avgOrder', 'm'], ['unitsPerOrder', 'd', 'unitsOrder'], ['avgPrice', 'm'], ['customers', 'n'], ['newCustomers', 'n'], ['repeatCustomers', 'n', 'repeatCust'], ['revPerCustomer', 'm', 'revPerClient'], ['b2b', 'm'], ['b2c', 'm'], ['cash', 'm'], ['newDebts', 'm'], ['extra', 'm']];
+    const M = [['revenue', 'm'], ['cogs', 'm'], ['gross', 'm'], ['running', 'm'], ['bonus', 'm', 'bonuses'], ['losses', 'm', 'lossesL'], ['net', 'm'], ['margin', 'p', 'netMargin'], ['avgDailyProfit', 'm', 'avgDaily'], ['orders', 'n'], ['units', 'n'], ['avgOrder', 'm'], ['unitsPerOrder', 'd', 'unitsOrder'], ['avgPrice', 'm'], ['customers', 'n'], ['newCustomers', 'n'], ['repeatCustomers', 'n', 'repeatCust'], ['revPerCustomer', 'm', 'revPerClient'], ['b2b', 'm'], ['b2c', 'm'], ['cash', 'm'], ['newDebts', 'm'], ['extra', 'm']];
     const fm = (v, t) => t === 'm' ? money(v) : t === 'p' ? pct(v) : t === 'd' ? (Math.round(v * 10) / 10) : intf(v);
     let h = '<p class="mut">A: ' + fd(a1) + ' → ' + fd(a2) + ' · B: ' + fd(b1) + ' → ' + fd(b2) + '</p><div class="grid g4" style="margin-bottom:16px">' + kpi(T('revenue'), money(A.revenue)) + kpi(T('net'), money(A.net), '', A.net >= 0 ? 'ok' : 'bad') + kpi(T('orders'), A.orders) + kpi(T('netMargin'), pct(A.margin)) + '</div>';
     h += '<div class="grid g2"><div>' + card('📊 A vs B', table([T('metric'), '>A', '>B', '>' + T('change')], M.map(m => '<tr><td>' + T(m[2] || m[0]) + '</td><td class="num b">' + fm(A[m[0]], m[1]) + '</td><td class="num">' + fm(B[m[0]], m[1]) + '</td><td class="num">' + (m[1] === 'p' ? '' : chg(A[m[0]], B[m[0]])) + '</td></tr>'))) + '</div><div>' +
@@ -1413,6 +1440,7 @@ const SET_FORM = [
   ['s_prospect', [['prospectYearTarget', 'n'], ['prospectOverdueAlert', 'n']]],
   ['s_speed', [['workStart'], ['workEnd']]],
   ['s_refresh', [['autoRefresh', 'n']]],
+  ['s_plus', [['listZones', 'ta'], ['referralReward', 'n'], ['referralDays', 'n'], ['receiptWidth', 'n'], ['dupOrderCheck', 'b'], ['signatureOn', 'b'], ['signatureRequired', 'b'], ['pushOn', 'b']]],
   ['s_float', [['deliveryCodeOn', 'b'], ['floatLockOverdue', 'b'], ['riderFloatLimit', 'n'], ['agentFloatLimit', 'n']]],
   ['s_system', [['emailOnDelivery', 'b'], ['backupKeep', 'n'], ['archiveDays', 'n']]],
   ['s_team', [['goalSellerRevMonth', 'n'], ['goalMarketerNewClientsMonth', 'n'], ['goalCallsWeek', 'n'], ['inactiveDays', 'n']]],
@@ -1430,7 +1458,7 @@ PAGE.settings = function () {
     return '<label class="f">' + T(k) + '<input id="st_' + k + '" value="' + esc(t === '%' ? Math.round(n0(v) * 1000) / 10 : v) + '"' + (t ? ' inputmode="decimal"' : '') + '></label>';
   };
   let h = SET_FORM.map(g => card(T(g[0]), '<div class="grid ' + (g[0] === 's_lists' ? 'g3' : 'g3') + '">' + g[1].map(field).join('') + '</div>')).join('');
-  const waKeys = ['waFeedback', 'waWinback', 'waInvoice', 'waDebt', 'waDelivery'];
+  const waKeys = ['waFeedback', 'waWinback', 'waInvoice', 'waDebt', 'waDelivery', 'waRider', 'waBus', 'waReferral'];
   h += card('💬 ' + T('s_wa'), '<p class="sub">' + esc(T('waHelp')) + '</p><div class="grid g2">' + waKeys.map(k => ['fr', 'en'].map(l => '<label class="f">' + T(k) + ' (' + l.toUpperCase() + ')<textarea id="st_' + k + '_' + l + '">' + esc(s[k + '_' + l]) + '</textarea></label>').join('')).join('') + '</div>');
   return h + '<button class="btn pri" style="padding:10px 18px" data-act="saveSettings">' + T('saveSettings') + '</button>';
 };
@@ -1649,16 +1677,18 @@ function drawIssue() {
 // ---------- STOCK with tabs
 PAGE.stock = function () {
   const f = S.f.st || (S.f.st = { tab: 'office' });
-  const tabs = [['office', T('t_office')], ['reorder', T('t_reorder')]].concat(isAdmin() ? [['agents', T('t_agentStock')], ['po', T('t_po')]] : [['po', T('t_poReceive')]]);
+  const tabs = [['office', T('t_office')], ['reorder', T('t_reorder')]].concat(isAdmin() ? [['agents', T('t_agentStock')], ['po', T('t_po')]] : [['po', T('t_poReceive')]]).concat([['count', T('t_count')], ['loss', T('t_loss')]]);
   if (!tabs.some(t => t[0] === f.tab)) f.tab = 'office';
   const chips = '<div class="chips">' + tabs.map(t => '<button data-act="stTab" data-v="' + t[0] + '" class="' + (f.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
   if (f.tab === 'office') return chips + stockOffice();
   if (f.tab === 'reorder') return chips + stockReorder();
+  if (f.tab === 'count') return chips + stockCount();
+  if (f.tab === 'loss') return chips + stockLoss();
   return chips + '<div id="st_body" class="loading">' + T('loading') + '</div>';
 };
-AFTER.stock = function () { const t = S.f.st.tab; if (t === 'agents') stockAgents(); if (t === 'po') stockPO(); };
+AFTER.stock = function () { const t = S.f.st.tab; if (t === 'agents') stockAgents(); if (t === 'po') stockPO(); if (t === 'count') afterCount(); };
 function stockReorder() {
-  const P = S.d.products.filter(p => p.active).slice().sort((a, b) => (a.reorder === 'OK') - (b.reorder === 'OK') || a.total - b.total);
+  const P = S.d.products.filter(p => p.active && !p.shell).slice().sort((a, b) => (a.reorder === 'OK') - (b.reorder === 'OK') || a.total - b.total);
   return card('🔁 ' + T('t_reorder'), table([T('product'), '>' + T('office'), '>' + T('withAgents'), '>' + T('totalStock'), '>' + T('min'), '>' + T('reorderLevel'), '>' + T('onOrder'), '>' + T('sold30'), '>' + T('orderQty'), T('status')], P.map(p => '<tr class="' + (isAdmin() ? 'click' : '') + '"' + (S.d.user.finance ? ' data-act="prodEdit" data-id="' + p.id + '"' : '') + '><td class="b">' + esc(p.name) + '</td><td class="num">' + intf(p.office) + (p.reserved ? '<div class="sub">−' + p.reserved + ' ' + T('reserved').toLowerCase() + '</div>' : '') + '</td><td class="num">' + intf(p.agentsHeld) + (p.agentsTransit ? '<div class="sub warn">+' + p.agentsTransit + '</div>' : '') + '</td><td class="num b">' + intf(p.total) + '</td><td class="num">' + intf(p.minStock) + '</td><td class="num">' + intf(p.reorderLevel) + '</td><td class="num">' + intf(p.onOrder) + '</td><td class="num">' + intf(p.sold30) + '</td><td class="num b">' + intf(p.orderQty) + '</td><td>' + pill(p.reorder === 'LOW' ? 'REFILL' : p.reorder) + '</td></tr>')) + '<p class="sub">' + T('totalStock') + ' = ' + T('office') + ' + ' + T('withAgents') + ' (' + T('inTransit').toLowerCase() + ' / ' + T('disputed').toLowerCase() + ' / ' + T('soldL').toLowerCase() + ' ✕)</p>');
 }
 async function stockAgents() {
@@ -1711,7 +1741,7 @@ function poModal(id) {
   drawPO();
 }
 function drawPO() {
-  $('#po_rows').innerHTML = '<table class="items"><thead><tr><th>' + T('product') + '</th><th style="width:90px">' + T('qty') + '</th><th style="width:120px">' + T('unitCost') + '</th></tr></thead><tbody>' + S.poLines.map((l, i) => '<tr><td><select class="pol" data-i="' + i + '" data-k="productId">' + opts(S.d.products.map(p => ({ v: p.id, l: p.name + ' (' + T('totalStock').toLowerCase() + ' ' + intf(p.total) + ')' })), l.productId, '—') + '</select></td><td><input class="pol" data-i="' + i + '" data-k="qty" inputmode="numeric" value="' + esc(l.qty) + '"></td><td><input class="pol" data-i="' + i + '" data-k="unitCost" inputmode="numeric" value="' + esc(l.unitCost) + '"></td></tr>').join('') + '</tbody></table>';
+  $('#po_rows').innerHTML = '<table class="items"><thead><tr><th>' + T('product') + '</th><th style="width:90px">' + T('qty') + '</th><th style="width:120px">' + T('unitCost') + '</th></tr></thead><tbody>' + S.poLines.map((l, i) => '<tr><td><select class="pol" data-i="' + i + '" data-k="productId">' + opts(prodSort(S.d.products.filter(p => (p.active && !p.shell) || p.id === l.productId)).map(p => ({ v: p.id, l: p.name + ' (' + T('totalStock').toLowerCase() + ' ' + intf(p.total) + ')' })), l.productId, '—') + '</select></td><td><input class="pol" data-i="' + i + '" data-k="qty" inputmode="numeric" value="' + esc(l.qty) + '"></td><td><input class="pol" data-i="' + i + '" data-k="unitCost" inputmode="numeric" value="' + esc(l.unitCost) + '"></td></tr>').join('') + '</tbody></table>';
   const tot = () => { $('#po_tot').textContent = T('total') + ': ' + money(S.poLines.reduce((a, l) => a + n0(l.qty) * n0(l.unitCost), 0)); };
   $$('.pol').forEach(el => el.addEventListener('input', e => { S.poLines[+e.target.dataset.i][e.target.dataset.k] = e.target.value; tot(); }));
   tot();
@@ -1763,7 +1793,7 @@ PAGE.deliveries = function () {
       (i.payPending ? '<button class="btn sm" data-act="go" data-p="finance">🏦 ' + T('paymentsToVerify') + '</button>' : '<button class="btn sm acc" data-act="authorize" data-id="' + esc(i.id) + '">✔ ' + T('authorizeBtn') + '</button>') + '<button class="btn sm bad" data-act="voidInv" data-id="' + esc(i.id) + '">✕</button></td></tr>';
   });
   setTimeout(() => loadAssign('dl_assign'), 0);
-  return '<div id="dl_assign"></div>' + card('🛂 ' + T('toAuthorize') + ' <span class="pill p-warn">' + list.length + '</span>', table([T('invoice'), T('date'), T('client'), T('address'), T('seller'), '>' + T('total'), T('payStatus'), ''], rows, T('allDelivered'))) + deliveriesListPage();
+  return busCard() + '<div id="dl_assign"></div>' + card('🛂 ' + T('toAuthorize') + ' <span class="pill p-warn">' + list.length + '</span>', table([T('invoice'), T('date'), T('client'), T('address'), T('seller'), '>' + T('total'), T('payStatus'), ''], rows, T('allDelivered'))) + deliveriesListPage();
 };
 // ============================================================ v4 RIDERS UI
 function isRiderU() { return S.d.user.role === 'rider'; }
@@ -1777,7 +1807,7 @@ function rideCard(r, mode) {
   let btns = '';
   if (r.status === 'OFFERED') btns = '<button class="btn acc" style="flex:1;padding:12px" data-act="rideAccept" data-id="' + r.id + '">' + T('rd_accept') + '</button><button class="btn bad" style="padding:12px" data-act="rideDecline" data-id="' + r.id + '">' + T('rd_decline') + '</button>';
   else if (r.status === 'ACCEPTED') btns = r.authorized ? '<button class="btn pri" style="flex:1;padding:12px" data-act="ridePick" data-id="' + r.id + '">' + T('rd_pick') + '</button>' : '<div class="alert a-warn" style="flex:1;margin:0">⏳ ' + T('rd_notAuth') + '</div>';
-  else if (r.status === 'PICKED') btns = '<button class="btn acc" style="flex:1;padding:12px;font-size:15px" data-act="rideDoneM" data-id="' + r.id + '" data-k="' + (r.codeNeeded ? 1 : 0) + '" data-c="' + r.toCollect + '" data-f="' + r.feeToCollect + '">' + T('rd_done_btn') + '</button><button class="btn bad" style="padding:12px" data-act="rideFail" data-id="' + r.id + '">' + T('rd_fail') + '</button>';
+  else if (r.status === 'PICKED') btns = /* on the way button is above */ '<button class="btn acc" style="flex:1;padding:12px;font-size:15px" data-act="rideDoneM" data-id="' + r.id + '" data-k="' + (r.codeNeeded ? 1 : 0) + '" data-c="' + r.toCollect + '" data-f="' + r.feeToCollect + '">' + T('rd_done_btn') + '</button><button class="btn bad" style="padding:12px" data-act="rideFail" data-id="' + r.id + '">' + T('rd_fail') + '</button>';
   const open = ['OFFERED', 'ACCEPTED', 'PICKED'].indexOf(r.status) >= 0;
   if (r.returnStatus === 'PENDING') return '<div class="card" style="padding:14px;margin-bottom:10px;border-left:5px solid #dc2626;border-radius:0 12px 12px 0"><div class="row" style="justify-content:space-between"><b>📦 ' + esc(r.items) + '</b>' + pill('FAILED') + '</div><div style="margin:6px 0">👤 ' + esc(r.clientName) + ' · ' + esc(r.address) + '</div><div class="sub bad">' + esc(r.reason) + ' · ' + esc(r.failedAt) + '</div><div class="alert a-warn" style="margin:8px 0 0">↩️ ' + esc(T('rd_bringBack', r.assignedByName)) + '</div></div>';
   return '<div class="card" style="padding:14px;margin-bottom:10px;border-left:5px solid ' + (r.status === 'OFFERED' ? '#f59e0b' : r.status === 'PICKED' ? '#1d4ed8' : r.status === 'DELIVERED' ? '#047857' : '#9ca3af') + ';border-radius:0 12px 12px 0">' +
@@ -1787,7 +1817,7 @@ function rideCard(r, mode) {
     '<div class="sub">📦 ' + esc(r.items) + ' · ' + esc(T('rd_from', r.assignedByName)) + ' · ' + esc(r.id) + '</div>' +
     (open || mode === 'done' ? '<div style="margin:8px 0">' + (r.status === 'DELIVERED' ? '<span class="ok b">✔ ' + esc(String(r.doneAt).slice(11, 16)) + (r.codCollected ? ' · ' + money(r.codCollected) : '') + (r.feeCollected ? ' · ' + T('deliveryFee').toLowerCase() + ' ' + money(r.feeCollected) : '') + '</span>' : cash + fee) + '</div>' : '') +
     (r.reason ? '<div class="sub bad">' + esc(r.reason) + '</div>' : '') +
-    (open ? '<div class="row" style="margin-top:8px">' + telBtn(r.phone) + waBtn(r.phone) + mapBtn(r.address) + '<button class="btn" data-act="rideTimeM" data-id="' + r.id + '" data-t="' + esc(r.scheduledAt) + '">' + T('rd_time') + '</button></div><div class="row" style="margin-top:8px;flex-wrap:nowrap">' + btns + '</div>' : '') + '</div>';
+    (open ? '<div class="row" style="margin-top:8px">' + telBtn(r.phone) + waBtn(r.phone) + mapBtn(r.address) + (r.status === 'PICKED' ? '</div><div style="margin-top:8px">' + onWayWA(r) + '</div><div class="row" style="margin-top:8px">' : '') + '<button class="btn" data-act="rideTimeM" data-id="' + r.id + '" data-t="' + esc(r.scheduledAt) + '">' + T('rd_time') + '</button></div><div class="row" style="margin-top:8px;flex-wrap:nowrap">' + btns + '</div>' : '') + '</div>';
 }
 function homeRider() {
   const d = S.d, rides = d.rides || [], st0 = d.riderStats || {}, R = d.remit || {}, t = today();
@@ -1874,7 +1904,7 @@ function riderOptions(sel) { return opts((S.d.ridersLite || []).map(r => ({ v: r
 function assignModal(invId) {
   const i = S.d.invoices.find(x => x.id === invId) || (S.d.pendingOrders || []).find(x => x.id === invId) || {};
   modal('🛵 ' + T('assignRider') + ' · ' + invId, '<label class="f">' + T('rider') + '<select id="as_rider">' + riderOptions(i.riderId) + '</select></label><label class="f">' + T('deliveryTime') + '<input type="datetime-local" id="as_time" value="' + esc(String(i.scheduledAt || '').replace(' ', 'T') || localNow()) + '"></label>' +
-    (n0(i.deliveryFee) ? '' : '<label class="f">' + T('deliveryFee') + '<input id="as_fee" inputmode="numeric" value="' + S.d.settings.defaultDeliveryFee + '"></label>') + '<button class="btn pri" data-act="assignSave" data-id="' + esc(invId) + '">' + T('save') + '</button>');
+    (n0(i.deliveryFee) ? '' : '<label class="f">' + T('deliveryFee') + '<input id="as_fee" inputmode="numeric" value="' + ((zoneOf6(i.address) || {}).fee || S.d.settings.defaultDeliveryFee) + '"></label>') + '<button class="btn pri" data-act="assignSave" data-id="' + esc(invId) + '">' + T('save') + '</button>');
 }
 
 
@@ -1892,6 +1922,7 @@ async function openDelivery(id) {
       r.status === 'DELIVERED' ? step(pill('DELIVERED'), r.doneAt, r.riderName) : '', r.status === 'FAILED' ? step(pill('FAILED'), r.failedAt || r.doneAt, (r.failedByName || r.riderName) + ' · ' + r.reason) : '', r.status === 'DECLINED' ? step(pill('DECLINED'), r.doneAt, r.reason) : '',
       step('📦 ' + T('rt_RETURNED'), r.returnedAt, (r.returnedBy || '') + (r.returnNote ? ' · ' + r.returnNote : ''))]);
     if ((r.history || []).length > 1) h += '<div class="sub b" style="margin-top:8px">' + T('dlvHistory') + '</div>' + r.history.map(x => '<div class="sub">' + esc(x.id) + ' · ' + esc(x.riderName) + ' · ' + st(x.status) + (x.reason ? ' · ' + esc(x.reason) : '') + ' · ' + esc(x.doneAt || x.assignedAt) + '</div>').join('');
+    if (r.signUrl) h += '<p>✍️ <a target="_blank" href="' + esc(r.signUrl) + '">' + T('signSee') + '</a></p>';
     if (r.canReturn) h += '<div class="row" style="margin-top:12px"><button class="btn acc" data-act="returnM" data-id="' + r.id + '">' + T('returnOk') + '</button></div>';
     if (!r.isRider) h += '<div class="row" style="margin-top:12px"><button class="btn sm" data-act="inv" data-id="' + esc(r.invoiceId) + '">🧾 ' + esc(r.invoiceId) + '</button></div>';
     $('#mbody').innerHTML = h;
@@ -1923,7 +1954,7 @@ function allNotifs() {
 function nfKind(n) {
   const t = String(n.type || '');
   if (n.deliveryId || /^RIDE_|^TO_DELIVER|^RIDER_/.test(t)) return 'delivery';
-  if (/^REMIT|^PAY_|^REFUND|^COMMISSION|^ABOVE_PRICE/.test(t)) return 'money';
+  if (/^REMIT|^PAY_|^CASH_|^BUDGET_|^EXPENSE_|^REFUND|^COMMISSION|^ABOVE_PRICE/.test(t)) return 'money';
   if (/^STOCK|^RETURN/.test(t)) return 'stock';
   return 'other';
 }
@@ -1934,6 +1965,9 @@ function nfTarget(n) {
   if (n.deliveryId) return { dlv: n.deliveryId };
   if (/^DLV-/.test(ref)) return { dlv: ref };
   if (n.invoiceId || /^INV-/.test(ref)) { if (n.type === 'TO_DELIVER' || n.type === 'TO_AUTHORIZE') return has('deliveries') ? { page: 'deliveries' } : { inv: n.invoiceId || ref }; return { inv: n.invoiceId || ref }; }
+  if (/^CASH_|^BUDGET_|^EXPENSE_/.test(n.type)) return { page: has('expenses') ? 'expenses' : 'home' };
+  if (/^STOCK_(COUNT|LOSS)/.test(n.type)) return { page: 'stock', tab: n.type === 'STOCK_COUNT' ? 'count' : 'loss' };
+  if (n.type === 'REFERRAL') return { page: 'clients' };
   const k = nfKind(n);
   if (k === 'money') return { page: n.type === 'ABOVE_PRICE' && has('team') ? 'team' : has('finance') ? 'finance' : has('money') ? 'money' : 'home' };
   if (k === 'stock') return { page: has('mystock') ? 'mystock' : has('stock') ? 'stock' : 'home' };
@@ -1961,12 +1995,13 @@ function nfRow(n) {
 }
 PAGE.notifications = function () {
   S.nf = S.nf || { tab: 'unread', kind: 'all' };
+  setTimeout(() => { if (!PSH.ready) pushGet().then(() => { const b = $('#ps_box'); if (b) b.innerHTML = pushCard(); }).catch(() => { }); }, 0);
   const all = allNotifs(), unread = all.filter(isUnread);
   let list = S.nf.tab === 'unread' ? unread : all;
   if (S.nf.kind !== 'all') list = list.filter(n => nfKind(n) === S.nf.kind);
   const tabBtn = (v, l, c) => '<button class="btn sm' + (S.nf.tab === v ? ' pri' : '') + '" data-act="nfTab" data-v="' + v + '">' + l + (c !== undefined ? ' (' + c + ')' : '') + '</button>';
   const kinds = ['all', 'delivery', 'money', 'stock', 'other'].filter(k => k === 'all' || all.some(n => nfKind(n) === k));
-  let h = '<div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:6px">' + tabBtn('unread', T('nf_unread'), unread.length) + tabBtn('all', T('nf_all'), all.length) + '</div>' +
+  let h = '<div id="ps_box">' + pushCard() + '</div><div class="row" style="justify-content:space-between;margin-bottom:10px"><div class="row" style="gap:6px">' + tabBtn('unread', T('nf_unread'), unread.length) + tabBtn('all', T('nf_all'), all.length) + '</div>' +
     (unread.length ? '<button class="btn sm" data-act="readAllNf">' + T('markRead') + '</button>' : '') + '</div>';
   if (kinds.length > 2) h += '<div class="row" style="gap:6px;margin-bottom:10px">' + kinds.map(k => '<button class="btn sm' + (S.nf.kind === k ? ' acc' : '') + '" data-act="nfKind" data-v="' + k + '">' + T('nf_f_' + k) + '</button>').join('') + '</div>';
   if (!list.length) return h + '<div class="card empty" style="font-size:16px">' + (S.nf.tab === 'unread' ? T('nf_noneUnread') : T('nf_none')) + '</div>';
@@ -2280,9 +2315,9 @@ const ACT = {
   go: el => go(el.dataset.p),
   goTab: el => { if (el.dataset.t) { S.f.st = S.f.st || {}; S.f.st.tab = el.dataset.t; } go(el.dataset.p); },
   burger: () => $('#side').classList.toggle('open'),
-  refresh: el => busy(el, () => reload()),
+  refresh: el => busy(el, () => S.offline ? backOnline() : reload()),
   lang: el => { S.lang = el.dataset.v; ls.set('km_lang', S.lang); if (S.d) { renderShell(); go(S.page); api('setLang', { lang: S.lang }).catch(() => { }); } else renderLogin(); },
-  logout: async () => { try { await api('logout'); } catch (e) { } ls.del('km_token'); S.token = null; S.d = null; renderLogin(); },
+  logout: async () => { const n = oqGet().length; if (n && !confirm(T('of_logout', n))) return; try { const ps = await pushGet(); if (ps) await api('pushUnsub', { endpoint: ps.endpoint }, true); } catch (e) { } try { await api('logout'); } catch (e) { } ls.del('km_token'); ls.del('km_off'); S.token = null; S.d = null; S.offline = false; S.cart = []; S.bk = null; S.cnt = null; S.promo = null; renderLogin(); },
   pin: () => pinModal(false),
   savePin: el => busy(el, async () => { await api('changePin', { oldPin: val('pn_old'), newPin: val('pn_new') }); S.d.user.mustChange = false; closeModal(); toast(T('saved')); }),
   inv: el => openInvoice(el.dataset.id),
@@ -2292,9 +2327,15 @@ const ACT = {
   saveSale: el => busy(el, async () => {
     const c = findClientFromInput(); const raw = val('sl_client');
     const proof = await readFile('sl_proof');
-    const p = { stockSource: sellSrc(), dest: val('sl_dest'), reference: val('sl_ref'), receivedAt: val('sl_recv'), proof: proof, date: val('sl_date'), clientId: c ? c.id : (S.dupClientId || ''), clientName: c ? '' : raw.split(' · ')[0], phone: val('sl_phone'), phone2: val('sl_phone2'), address: val('sl_address'), delivery: val('sl_dmode') === 'PICKUP' ? 'PICKUP' : (val('sl_dmode') === 'SELF' ? 'SELF' : 'RIDER'), riderId: val('sl_dmode') === 'RIDER' ? val('sl_rider') : '', scheduledAt: val('sl_time'), payMode: val('sl_paymode'), deliveryFee: val('sl_fee'), feeMode: val('sl_feemode'), type: val('sl_type'), sellerId: val('sl_seller'), source: val('sl_source'), method: val('sl_method'), reason: val('sl_reason'), note: val('sl_note'), paid: val('sl_paid'), items: S.cart.filter(i => i.productId).map(i => ({ productId: i.productId, qty: i.qty, price: i.price })) };
+    const p = { stockSource: sellSrc(), dest: val('sl_dest'), reference: val('sl_ref'), receivedAt: val('sl_recv'), proof: proof, date: val('sl_date'), clientId: c ? c.id : (S.dupClientId || ''), clientName: c ? '' : raw.split(' · ')[0], phone: val('sl_phone'), phone2: val('sl_phone2'), address: val('sl_address'), delivery: ['PICKUP', 'SELF', 'BUS'].indexOf(val('sl_dmode')) >= 0 ? val('sl_dmode') : 'RIDER', shipTown: val('sl_town'), shipCompany: val('sl_company'), promoCode: val('sl_promo'), referrerId: refId6(), clientRef: S.saleRef, riderId: val('sl_dmode') === 'RIDER' ? val('sl_rider') : '', scheduledAt: val('sl_time'), payMode: val('sl_paymode'), deliveryFee: val('sl_fee'), feeMode: val('sl_feemode'), type: val('sl_type'), sellerId: val('sl_seller'), source: val('sl_source'), method: val('sl_method'), reason: val('sl_reason'), note: val('sl_note'), paid: val('sl_paid'), items: S.cart.filter(i => i.productId).map(i => ({ productId: i.productId, qty: i.qty, price: i.price })) };
     if (S.prSale) p.prospectId = S.prSale.id;
-    const r = await api('sale', p);
+    let r;
+    try { r = await api('sale', p); } catch (e) {
+      const m = String(e.message || e).split('|');
+      if (m[0] === 'ERR_DUP_ORDER') { if (!confirm(T('dupQ', m[1], m[2]))) return; p.dupOk = true; r = await api('sale', p); }
+      else if (isNet(e) && p.items.length) { oqAdd(p, c ? c.name : p.clientName || p.phone, cartSum() - promoCut(cartSum()) + (p.feeMode === 'PREPAID' && p.delivery !== 'PICKUP' && p.delivery !== 'SELF' ? n0(p.deliveryFee) : 0)); S.cart = []; S.prSale = null; go('sell'); $('#sl_msg').innerHTML = '<div class="alert a-warn">' + T('of_saved') + '</div>'; toast(T('of_saved')); return; }
+      else throw e;
+    }
     const wonP = S.prSale; S.prSale = null;
     S.cart = [];
     await reload('sell');
@@ -2372,10 +2413,11 @@ const ACT = {
     if ($('#pr_open')) p.openingQty = val('pr_open');
     if ($('#pr_reorder')) p.reorderLevel = val('pr_reorder');
     if ($('#pr_comm')) p.commissionPct = val('pr_comm');
-    await api('saveProduct', p); closeModal(); toast(T('saved')); await reload();
+    const id = await api('saveProduct', p); el.dataset.id = id; // saved: a second click must not create it twice
+    const vr = await prodExtras(id); closeModal(); toast(T('saved')); await reload(); if (vr && isAdmin()) splitModal(id);
   }),
   pcSave: el => busy(el, async () => { const r = pcResult(); const id = val('pc_prod'); if (!id) throw new Error('ERR_PRODUCT'); const p = S.d.products.find(x => x.id === id); await api('saveProduct', { id: id, name: p.name, cost: Math.round(r.landed), price: val('pc_use') || r.price }); toast(T('saved')); await reload(); }),
-  addExp: el => busy(el, async () => { await api('addExpense', { date: val('ex_date'), type: val('ex_type'), amount: val('ex_amt'), method: val('ex_method'), description: val('ex_desc') }); toast(T('saved')); await reload(); }),
+  addExp: el => busy(el, async () => { const proof = await readFile('ex_proof'); await api('addExpense', { proof: proof, date: val('ex_date'), type: val('ex_type'), amount: val('ex_amt'), method: val('ex_method'), description: val('ex_desc') }); toast(T('saved')); await reload(); }),
   delExp: el => { if (!confirm(T('confirm'))) return; busy(el, async () => { await api('deleteExpense', { id: el.dataset.id }); await reload(); }); },
   rpGo: () => { const f = S.f.rp; ['a', 'b'].forEach(k => { if ($('#rp_' + k + '1')) { f[k + '1'] = val('rp_' + k + '1'); f[k + '2'] = val('rp_' + k + '2'); } }); go('reports'); },
   rpEmail: el => busy(el, async () => { await api('sendReport', { kind: 'thismonth' }); toast(T('sentOk')); }),
@@ -2387,7 +2429,7 @@ const ACT = {
   saveSettings: el => busy(el, async () => {
     const p = {};
     SET_FORM.forEach(g => g[1].forEach(f => { const k = f[0], t = f[1]; let v = val('st_' + k); if (t === 'b') v = v ? 'TRUE' : 'FALSE'; if (t === '%') v = n0(String(v).replace(',', '.')) / 100; p[k] = v; }));
-    ['waFeedback', 'waWinback', 'waInvoice', 'waDebt', 'waDelivery'].forEach(k => ['fr', 'en'].forEach(l => p[k + '_' + l] = $('#st_' + k + '_' + l).value));
+    ['waFeedback', 'waWinback', 'waInvoice', 'waDebt', 'waDelivery', 'waRider', 'waBus', 'waReferral'].forEach(k => ['fr', 'en'].forEach(l => p[k + '_' + l] = $('#st_' + k + '_' + l).value));
     await api('saveSettings', p); toast(T('saved')); await reload();
   }),
   report: el => busy(el, async () => { await api('sendReport', { kind: el.dataset.v }); toast(T('sentOk')); }),
@@ -2398,19 +2440,20 @@ const ACT = {
   agNo: el => busy(el, async () => { await api('saveFollowup', { id: el.dataset.id, status: 'NO ANSWER', due: addDays(today(), 1) }); toast(T('saved')); await reload(); }),
   rideAccept: el => busy(el, async () => { await api('rideRespond', { id: el.dataset.id, accept: true }); toast(T('saved')); await reload(); }),
   rideDecline: el => { const reason = prompt(T('rd_declineWhy'), ''); if (!reason) return; busy(el, async () => { await api('rideRespond', { id: el.dataset.id, accept: false, reason: reason }); await reload(); }); },
-  ridePick: el => busy(el, async () => { await api('ridePickup', { id: el.dataset.id }); toast(T('saved')); await reload(); }),
+  ridePick: el => busy(el, async () => { const id = el.dataset.id; await api('ridePickup', { id: id }); toast(T('saved')); await reload(); onWayModal([id]); }),
   rideFail: el => failModal(el.dataset.id),
   failSave: el => { const r = (document.querySelector('input[name=fl_r]:checked') || {}).value || '', n = val('fl_note'), reason = [r, n].filter(Boolean).join(' · '); if (!reason) return; busy(el, async () => { await api('rideFail', { id: el.dataset.id, reason: reason }); closeModal(); toast(T('nt_RIDE_FAILED')); await reload(); }); },
   dlvOpen: el => openDelivery(el.dataset.id),
   returnM: el => returnModal(el.dataset.id),
   returnSave: el => busy(el, async () => { const c = (document.querySelector('input[name=rt_what]:checked') || {}).value === 'cancel'; await api('rideReturnOk', { id: el.dataset.id, note: val('rt_note'), cancelSale: c }); closeModal(); toast(T('saved')); await reload(); }),
-  rideDoneM: el => modal(T('rd_done_btn'), (el.dataset.k === '1' ? '<label class="f" style="font-size:15px">🔑 ' + T('rd_code') + '<input id="rd_code" inputmode="numeric" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:10px;text-align:center"></label><div class="sub" style="margin:-4px 0 10px">' + T('rd_codeHelp') + '</div>' : '') + '<label class="f" style="font-size:15px">' + T('rd_cod') + '<input id="rd_cod" inputmode="numeric" style="font-size:20px" value="' + el.dataset.c + '"></label><label class="f" style="font-size:15px">' + T('rd_feeGot') + '<input id="rd_feeg" inputmode="numeric" style="font-size:20px" value="' + el.dataset.f + '"></label><label class="f">' + T('note') + '<input id="rd_note"></label><button class="btn acc" style="width:100%;padding:14px;font-size:16px" data-act="rideDoneSave" data-id="' + el.dataset.id + '">' + T('rd_done_btn') + '</button>'),
+  rideDoneM: el => { modal(T('rd_done_btn'), (el.dataset.k === '1' ? '<label class="f" style="font-size:15px">🔑 ' + T('rd_code') + '<input id="rd_code" inputmode="numeric" maxlength="4" autocomplete="off" style="font-size:28px;letter-spacing:10px;text-align:center"></label><div class="sub" style="margin:-4px 0 10px">' + T('rd_codeHelp') + '</div>' : '') + '<label class="f" style="font-size:15px">' + T('rd_cod') + '<input id="rd_cod" inputmode="numeric" style="font-size:20px" value="' + el.dataset.c + '"></label><label class="f" style="font-size:15px">' + T('rd_feeGot') + '<input id="rd_feeg" inputmode="numeric" style="font-size:20px" value="' + el.dataset.f + '"></label><label class="f">' + T('note') + '<input id="rd_note"></label>' + signBlock() + '<button class="btn acc" style="width:100%;padding:14px;font-size:16px" data-act="rideDoneSave" data-id="' + el.dataset.id + '">' + T('rd_done_btn') + '</button>'); signInit(); },
   sendCode: el => sendCode(el.dataset.id),
   sellMode: el => { S.sellMode = el.dataset.m; go('sell'); },
   bkAdd: el => { for (let k = 0; k < (+el.dataset.n || 1); k++) S.bk.push(bkBlank()); go('sell'); },
   bkDel: el => { S.bk.splice(+el.dataset.i, 1); go('sell'); },
   bkClear: el => { if (confirm(T('bk_clearQ'))) { S.bk = []; S.bkLast = null; go('sell'); } },
   bkSave: el => bkSave(el),
+  bkDupOk: el => { const r = S.bk[+el.dataset.i]; r.dupOk = true; r.dup = false; r.err = ''; go('sell'); },
   bkTemplate: el => bkTemplate(),
   bkPaste: el => modal('📋 ' + T('bk_paste'), '<div class="sub" style="margin-bottom:8px">' + T('bk_pasteHelp') + '</div><textarea id="bk_txt" rows="10" style="width:100%;font-family:monospace"></textarea><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn pri" data-act="bkPasteGo">' + T('bk_import') + '</button></div>'),
   bkPasteGo: el => { const t = val('bk_txt'); closeModal(); bkImport(t.split(/\r?\n/).map(l => l.split(l.indexOf('\t') >= 0 ? '\t' : ';'))); },
@@ -2421,12 +2464,12 @@ const ACT = {
   aqConfirmPlan: el => { $$('.aqp').forEach(s => { S.aqPlan[+s.dataset.k].riderId = s.value; }); aqSend(S.aqPlan.map(p => ({ invoiceId: p.invoiceId, riderId: p.riderId })), el); },
   rideAcceptAll: el => busy(el, async () => { const ids = (S.d.rides || []).filter(r => r.status === 'OFFERED').map(r => r.id); const r = await api('rideAcceptMany', { ids: ids }); const bad = r.filter(x => !x.ok); toast(T('bk_acceptedN', ids.length - bad.length) + (bad.length ? ' · ' + errMsg(new Error(bad[0].error)) : ''), !!bad.length); await reload(); }),
   ridePickAllM: el => { const list = (S.d.rides || []).filter(r => r.status === 'ACCEPTED'); modal('📦 ' + T('bk_pickTitle'), '<div class="alert a-blue">' + T('bk_pickHelp') + '</div>' + list.map(r => '<label class="row" style="flex-wrap:nowrap;gap:10px;padding:10px;border:1px solid var(--line,#eee);border-radius:10px;margin-bottom:6px;font-size:16px;align-items:flex-start"><input type="checkbox" class="pkx" data-id="' + esc(r.id) + '" checked style="width:24px;height:24px"><span><b>' + esc(r.clientName) + '</b> · ' + esc(r.address || '') + '<div class="sub">' + esc(r.items || '') + ' · ' + esc(r.id) + '</div></span></label>').join('') + '<button class="btn acc" style="width:100%;font-size:17px;padding:14px;margin-top:6px" data-act="ridePickAllGo">✅ ' + T('bk_pickConfirm') + '</button>'); },
-  ridePickAllGo: el => busy(el, async () => { const got = [], no = []; $$('.pkx').forEach(c => (c.checked ? got : no).push(c.dataset.id)); if (no.length && !confirm(T('bk_notReceivedQ', no.length))) return; const r = await api('ridePickupMany', { ids: got, notReceived: no }); closeModal(); const bad = r.filter(x => !x.ok); toast(T('bk_pickedN', got.length - bad.filter(x => got.indexOf(x.id) >= 0).length) + (no.length ? ' · ' + T('bk_returnedN', no.length) : '') + (bad.length ? ' · ' + errMsg(new Error(bad[0].error)) : ''), !!bad.length); await reload(); }),
+  ridePickAllGo: el => busy(el, async () => { const got = [], no = []; $$('.pkx').forEach(c => (c.checked ? got : no).push(c.dataset.id)); if (no.length && !confirm(T('bk_notReceivedQ', no.length))) return; const r = await api('ridePickupMany', { ids: got, notReceived: no }); closeModal(); const bad = r.filter(x => !x.ok); toast(T('bk_pickedN', got.length - bad.filter(x => got.indexOf(x.id) >= 0).length) + (no.length ? ' · ' + T('bk_returnedN', no.length) : '') + (bad.length ? ' · ' + errMsg(new Error(bad[0].error)) : ''), !!bad.length); await reload(); onWayModal(got); }),
   spPeriod: el => loadSpeed(Number(el.dataset.d)),
   spRider: el => spRiderModal(el.dataset.id),
   spAnnounce: el => { if (!confirm(T('sp_announceQ', el.dataset.n))) return; busy(el, async () => { await api('announceAward', { id: el.dataset.id }); toast(T('saved')); loadSpeed(S.spDays); }); },
   codeReset: el => busy(el, async () => { await api('codeReset', { id: el.dataset.id }); toast(T('saved')); await reload(); }),
-  rideDoneSave: el => busy(el, async () => { await api('rideDone', { id: el.dataset.id, code: val('rd_code'), codCollected: val('rd_cod'), feeCollected: val('rd_feeg'), note: val('rd_note') }); closeModal(); toast(T('nt_RIDE_DELIVERED')); await reload(); }),
+  rideDoneSave: el => busy(el, async () => { await api('rideDone', { id: el.dataset.id, code: val('rd_code'), codCollected: val('rd_cod'), feeCollected: val('rd_feeg'), note: val('rd_note'), sign: signData() }); closeModal(); toast(T('nt_RIDE_DELIVERED')); await reload(); }),
   rideTimeM: el => modal(T('rd_time'), '<label class="f">' + T('rd_newTime') + '<input type="datetime-local" id="rt_time" style="font-size:18px" value="' + esc(String(el.dataset.t || '').replace(' ', 'T')) + '"></label><label class="f">' + T('rd_timeNote') + '<input id="rt_note"></label><button class="btn pri" style="width:100%;padding:12px" data-act="rideTimeSave" data-id="' + el.dataset.id + '">' + T('save') + '</button>'),
   rideTimeSave: el => busy(el, async () => { await api('rideTime', { id: el.dataset.id, scheduledAt: val('rt_time'), note: val('rt_note') }); closeModal(); toast(T('saved')); await reload(); }),
   assign: el => assignModal(el.dataset.id),
@@ -2445,7 +2488,7 @@ const ACT = {
     const n = allNotifs().find(x => x.id === el.dataset.id); if (!n) return;
     if (isUnread(n)) { nfMarkLocal(n.id); nfSave(n.id); }
     const tg = nfTarget(n) || {};
-    if (tg.dlv) openDelivery(tg.dlv); else if (tg.inv) ACT.inv({ dataset: { id: tg.inv } }); else if (tg.page) go(tg.page);
+    if (tg.dlv) openDelivery(tg.dlv); else if (tg.inv) ACT.inv({ dataset: { id: tg.inv } }); else if (tg.page) { if (tg.tab) { S.f.st = S.f.st || {}; S.f.st.tab = tg.tab; } go(tg.page); }
     if (!tg.page && S.page === 'notifications') setTimeout(() => go('notifications'), 0);
   },
   asgConfirm: el => busy(el, async () => { await api('confirmAssignment', { id: el.dataset.id, action: 'CONFIRM' }); toast(T('saved')); await reload(); }),
@@ -2490,6 +2533,403 @@ const ACT = {
   copyUrl: () => { try { navigator.clipboard.writeText(S.d.webAppUrl); toast('📋 ' + T('saved')); } catch (e) { prompt('', S.d.webAppUrl); } },
   backup: el => busy(el, async () => { const url = await api('backupNow'); toast(T('saved')); window.open(url, '_blank'); })
 };
+
+// ============================================================ ➕ v6 : TEXTS
+Object.assign(I18N, {
+  // stock
+  t_count:['📋 Count','📋 Inventaire'], t_loss:['🗑️ Losses','🗑️ Pertes'], photo:['Photo','Photo'], addPhoto:['Add a photo','Ajouter une photo'], rmPhoto:['Remove','Enlever'], photoHelp:['Small and light. Anyone who has the photo link can see it.','Petite et légère. Toute personne qui a le lien de la photo peut la voir.'],
+  vr_title:['Sizes and colours (optional)','Tailles et couleurs (facultatif)'], vr_sizes:['Sizes','Tailles'], vr_colors:['Colours','Couleurs'], vr_help:['Separate with commas. Example: M, L, XL. Each size/colour gets its own stock. Leave empty if the product has none.','Séparez par des virgules. Exemple : M, L, XL. Chaque taille/couleur aura son propre stock. Laissez vide si le produit n\'en a pas.'],
+  vr_add:['Create these sizes / colours','Créer ces tailles / couleurs'], vr_added:['{0} created','{0} créées'], vr_list:['Existing','Déjà créées'], vr_split:['Share out the stock','Répartir le stock'], vr_splitHelp:['{0} pieces are not yet given a size/colour. Write how many you have of each.','{0} pièces n\'ont pas encore de taille/couleur. Écrivez combien vous avez de chaque.'], vr_moved:['{0} pieces shared out','{0} pièces réparties'], vr_left:['Still to share out: {0}','Reste à répartir : {0}'], vr_child:['Size/colour of','Taille/couleur de'],
+  outIn:['Runs out in','Fini dans'], outInV:['{0} days','{0} j'], al_runout:['Will run out soon: {0}','Bientôt fini : {0}'],
+  cn_title:['Count what is on the shelves','Compter ce qu\'il y a dans la boutique'], cn_help:['Count each product and write the number. Also count parcels that are ready and waiting for the rider. Leave empty what you have not counted. Nothing changes until the admin approves.','Comptez chaque produit et écrivez le nombre. Comptez aussi les colis prêts qui attendent le livreur. Laissez vide ce que vous n\'avez pas compté. Rien ne change avant la validation de l\'admin.'],
+  cn_search:['Search a product','Chercher un produit'], cn_send:['Send the count ({0})','Envoyer l\'inventaire ({0})'], cn_sent:['Count sent','Inventaire envoyé'], cn_review:['Count to approve','Inventaire à valider'], cn_expected:['App','Appli'], cn_counted:['Counted','Compté'], cn_diff:['Difference','Écart'], cn_ok:['Approve and correct the stock','Valider et corriger le stock'], cn_no:['Refuse','Refuser'], cn_same:['All good','Tout est bon'], cn_asLoss:['Record what is missing as a loss (lowers the profit)','Compter ce qui manque comme une perte (baisse le bénéfice)'], cn_done:['{0} products corrected','{0} produits corrigés'], cn_past:['Past counts','Anciens inventaires'], cn_missing:['Missing','Manque'], cn_extra:['Extra','En trop'],
+  ls_title:['Declare a loss','Déclarer une perte'], ls_send:['Declare','Déclarer'], ls_reason:['Reason','Raison'], ls_wait:['Sent. The admin must approve it.','Envoyé. L\'admin doit valider.'], ls_ok:['Approve','Valider'], ls_no:['Refuse','Refuser'], ls_list:['Losses','Pertes'], lossesL:['Losses','Pertes'],
+  lr_DAMAGED:['Damaged','Abîmé'], lr_LOST:['Lost','Perdu'], lr_STOLEN:['Stolen','Volé'], lr_GIFT:['Given as a gift','Offert'], lr_EXPIRED:['Expired','Périmé'], lr_OTHER:['Other','Autre'], lr_COUNT:['Missing at the count','Manquant à l\'inventaire'],
+  al_lossPend:['{0} loss(es) to approve','{0} perte(s) à valider'], al_countPend:['{0} count(s) to approve','{0} inventaire(s) à valider'],
+  // sale
+  promo:['Promo code','Code promo'], promoApply:['Apply','Appliquer'], promoOk:['Discount: −{0}','Réduction : −{0}'], promoHas:['This client has a gift code: {0} (−{1})','Cette cliente a un code cadeau : {0} (−{1})'], promoUse:['Use it','L\'utiliser'], discountL:['Discount','Réduction'], discIncl:['Discount {0} already included: {1}','Réduction {0} déjà comprise : {1}'], fm_BUS_COLLECT:['The client pays the bus company herself','La cliente paie elle-même la compagnie'], fm_BUS_PREPAID:['Paid to us with the products, we pay the bus','Payés chez nous avec les produits, on paie le bus'],
+  refBy:['Sent by which client? (optional)','Envoyée par quelle cliente ? (facultatif)'], refHelp:['When this order is delivered, that client gets a gift code.','Quand cette commande est livrée, cette cliente reçoit un code cadeau.'], zoneAuto:['Fee for {0}','Frais pour {0}'],
+  dupQ:['⚠️ This client already ordered the same product today: {0} (seller: {1}).\n\nRecord it anyway?','⚠️ Cette cliente a déjà commandé le même produit aujourd\'hui : {0} (vendeur : {1}).\n\nEnregistrer quand même ?'], dupAnyway:['It is on purpose, save','C\'est voulu, enregistrer'],
+  again:['Same order again','Refaire cette commande'], againMsg:['Order copied. Check it, then save.','Commande recopiée. Vérifiez puis enregistrez.'], againMiss:['No longer sold: {0}','Plus en vente : {0}'], ticket:['Receipt','Ticket'],
+  dm_BUS:['🚌 Other town, by bus','🚌 Autre ville, par bus'], bus_town:['Town','Ville'], bus_company:['Bus company','Compagnie de bus'], bus_title:['Parcels by bus','Colis par bus'], bus_drop:['Left at the station','Déposé à la gare'], bus_arrived:['The client has it','La cliente l\'a reçu'], bus_ref:['Parcel number','Numéro du colis'], bus_phone:['Station phone','Téléphone de la gare'], bus_paid:['Paid to the bus company','Payé à la compagnie'], bus_tell:['Tell the client','Prévenir la cliente'], bus_collect:['The client pays the bus company herself','La cliente paie elle-même la compagnie'], bus_note:['The client pays before the parcel leaves.','La cliente paie avant le départ du colis.'], delivery_BUS:['Bus','Bus'],
+  onWay:['I am on my way','Je suis en route'], onWayAsk:['Tell the client you are coming?','Prévenir la cliente que vous arrivez ?'], onWaySkip:['Later','Plus tard'],
+  sign:['Client signature','Signature de la cliente'], signOpt:['(optional)','(facultatif)'], signClear:['Clear','Effacer'], signSee:['See the signature','Voir la signature'],
+  // money
+  cl_title:['Close the cash drawer','Clôturer la caisse'], cl_help:['Count the money in the drawer before taking anything out. Do it every evening.','Comptez l\'argent dans la caisse avant de retirer quelque chose. À faire chaque soir.'], cl_count:['Money counted','Argent compté'], cl_out:['Taken out after counting (bank, owner)','Retiré après le comptage (banque, patron)'], cl_save:['Close the day','Clôturer la journée'], cl_done:['Cash closed. Thank you!','Caisse clôturée. Merci !'], cl_start:['In the drawer at the start','Dans la caisse au départ'], cl_expected:['Should be in the drawer','Il devrait y avoir'], cl_diff:['Difference','Écart'], cl_hist:['Past closings','Clôtures passées'], cl_today:['Already closed today by {0}. Closing again replaces it.','Déjà clôturée aujourd\'hui par {0}. Recommencer la remplace.'], cl_perfect:['Exact','Juste'],
+  ck_sales:['Sales','Ventes'], ck_remits:['Handed in by agents and riders','Versé par agents et livreurs'], ck_expenses:['Expenses','Dépenses'], ck_refunds:['Refunds','Remboursements'], ck_riders:['Riders and bus','Livreurs et bus'], ck_payouts:['Commissions paid','Commissions payées'],
+  rc_title:['Automatic monthly expenses','Dépenses automatiques du mois'], rc_help:['Rent, salaries, internet… entered by themselves every month.','Loyer, salaires, internet… s\'enregistrent toutes seules chaque mois.'], rc_new:['+ Add','+ Ajouter'], rc_name:['Name','Nom'], rc_day:['Day of the month','Jour du mois'], rc_dayN:['on day {0}','le {0} du mois'], rc_pause:['Active','Active'], rc_del:['Delete this automatic expense? Expenses already entered stay.','Supprimer cette dépense automatique ? Les dépenses déjà enregistrées restent.'], rc_next:['If the day has already passed this month, it starts next month.','Si le jour est déjà passé ce mois-ci, elle commence le mois prochain.'],
+  bd_title:['Budget of the month','Budget du mois'], bd_set:['Set the budgets','Fixer les budgets'], bd_help:['Alert at 80 % and at 100 %. Leave empty for no limit.','Alerte à 80 % et à 100 %. Laissez vide pour ne pas limiter.'], bd_total:['Total (without one-off purchases)','Total (sans les achats uniques)'], bd_none:['No budget set yet.','Aucun budget fixé.'], al_budget:['Over budget: {0}','Budget dépassé : {0}'], receiptPhoto:['Photo of the receipt','Photo du reçu'],
+  // clients
+  mg_btn:['Find doubles','Chercher les doublons'], mg_title:['Clients recorded twice','Clientes enregistrées deux fois'], mg_none:['No doubles found.','Aucun doublon trouvé.'], mg_PHONE:['Same number','Même numéro'], mg_NAME:['Same name','Même nom'], mg_help:['Choose the card to KEEP. Everything from the others moves into it.','Choisissez la fiche à GARDER. Tout ce qui est dans les autres y sera déplacé.'], mg_keep:['Keep this one','Garder celle-ci'], mg_q:['Merge into "{0}"? This cannot be undone.','Fusionner dans « {0} » ? On ne peut pas annuler.'], mg_done:['Cards merged','Fiches fusionnées'],
+  hi_title:['Full history','Tout l\'historique'], hi_fav:['Buys most','Achète le plus'], hi_ref:['Sent by {0}','Envoyée par {0}'], hi_refd:['Clients she sent: {0}','Clientes envoyées : {0}'], hi_since:['Client since {0}','Cliente depuis le {0}'],
+  hk_NEW:['Card created','Fiche créée'], hk_SALE:['Order','Commande'], hk_VOID:['Order cancelled','Commande annulée'], hk_DELIVERED:['Delivered','Livrée'], hk_PAY:['Payment','Paiement'], hk_REFUND:['Refund','Remboursement'], hk_FAILED:['Delivery failed','Livraison échouée'], hk_CALL:['Call','Appel'],
+  gift:['Gift code','Code cadeau'], giftSend:['Send the code','Envoyer le code'], until:['until {0}','jusqu\'au {0}'],
+  pm_title:['Promo codes','Codes promo'], pm_new:['+ New code','+ Nouveau code'], pm_code:['Code','Code'], pm_type:['Type','Type'], pm_PCT:['Percent (%)','Pourcentage (%)'], pm_AMT:['Amount','Montant'], pm_value:['Discount','Réduction'], pm_start:['Starts','Début'], pm_end:['Ends','Fin'], pm_max:['Maximum uses (optional)','Nombre d\'utilisations maximum (facultatif)'], pm_min:['Minimum purchase (optional)','Achat minimum (facultatif)'], pm_used:['Used','Utilisé'], pm_stop:['Stop','Arrêter'], pm_go:['Restart','Relancer'], pm_none:['No promo code yet.','Pas encore de code promo.'], pm_lossQ:['⚠️ With this code, these products would sell below their cost:\n{0}\n\nCreate it anyway?','⚠️ Avec ce code, ces produits seraient vendus en dessous de leur coût :\n{0}\n\nLe créer quand même ?'], pm_for:['for {0}','pour {0}'],
+  bt_title:['Best days and hours','Meilleurs jours et heures'], bt_best:['Most sales: {0}, around {1} h','Le plus de ventes : {0}, vers {1} h'], bt_few:['Not enough sales yet to be sure ({0}).','Pas encore assez de ventes pour être sûr ({0}).'], bt_days:['Mon,Tue,Wed,Thu,Fri,Sat,Sun','Lun,Mar,Mer,Jeu,Ven,Sam,Dim'],
+  // offline
+  of_saved:['📴 No internet: the sale is kept on this phone. It will be sent by itself.','📴 Pas d\'internet : la vente est gardée sur ce téléphone. Elle partira toute seule.'], of_wait:['{0} sale(s) waiting to be sent','{0} vente(s) en attente d\'envoi'], of_sent:['{0} offline sale(s) sent','{0} vente(s) hors ligne envoyée(s)'], of_sync:['Send now','Envoyer maintenant'], of_mode:['No internet. You can only record sales. They will be sent when the network is back.','Pas d\'internet. Vous pouvez seulement enregistrer des ventes. Elles partiront au retour du réseau.'], of_refused:['refused:','refusée :'], of_fix:['Correct','Corriger'], of_del:['Delete','Supprimer'], of_delQ:['Delete this sale that was never sent?','Supprimer cette vente jamais envoyée ?'], of_logout:['⚠️ {0} sale(s) are not sent yet. They stay on this phone and will be sent when you log in again. Log out?','⚠️ {0} vente(s) ne sont pas encore envoyées. Elles restent sur ce téléphone et partiront à votre prochaine connexion. Se déconnecter ?'], of_retry:['Try again','Réessayer'], of_noNet:['No internet connection','Pas de connexion internet'], of_last:['Prices and stock as of {0}','Prix et stock du {0}'],
+  // push
+  ps_title:['Notifications on this phone','Notifications sur ce téléphone'], ps_help:['Your phone rings even when the app is closed.','Votre téléphone sonne même quand l\'application est fermée.'], ps_on:['Turn on','Activer'], ps_off:['Turn off','Désactiver'], ps_isOn:['On for this phone','Activées sur ce téléphone'], ps_test:['Test','Tester'], ps_tested:['Test sent. It should arrive in a few seconds.','Test envoyé. Il doit arriver dans quelques secondes.'], ps_denied:['Blocked in the phone settings. Open the settings of this app or of Chrome and allow notifications.','Bloquées dans les réglages du téléphone. Ouvrez les réglages de cette application ou de Chrome et autorisez les notifications.'], ps_ios:['On iPhone: first add the app to the Home Screen (Share button, then "Add to Home Screen"), open it from there, then come back here.','Sur iPhone : ajoutez d\'abord l\'application à l\'écran d\'accueil (bouton Partager, puis « Sur l\'écran d\'accueil »), ouvrez-la depuis là, puis revenez ici.'], ps_web:['Only in the installed app (GitHub link).','Seulement dans l\'application installée (lien GitHub).'],
+  // settings
+  s_plus:['Orders, receipts, gifts','Commandes, tickets, cadeaux'], dupOrderCheck:['Warn when a client orders the same product twice in a day','Prévenir si une cliente commande deux fois le même produit le même jour'], signatureOn:['Ask for the client signature at delivery','Demander la signature de la cliente à la livraison'], signatureRequired:['Signature is mandatory','Signature obligatoire'], receiptWidth:['Receipt paper width (58 or 80 mm)','Largeur du papier ticket (58 ou 80 mm)'], referralReward:['Gift for a client who sends a friend (0 = off)','Cadeau pour une cliente qui envoie une amie (0 = désactivé)'], referralDays:['Gift code valid for (days)','Code cadeau valable (jours)'], pushOn:['Phone notifications (installed app)','Notifications sur téléphone (application installée)'], listZones:['Delivery fee by quartier, one per line. Example: Lazaret=1000','Frais de livraison par quartier, un par ligne. Exemple : Lazaret=1000'],
+  waRider:['Rider on the way','Livreur en route'], waBus:['Parcel by bus','Colis par bus'], waReferral:['Gift code','Code cadeau'],
+  // notifications
+  nt_STOCK_COUNT:['📋 Count to approve','📋 Inventaire à valider'], nt_STOCK_LOSS:['🗑️ Loss to approve','🗑️ Perte à valider'], nt_STOCK_LOSS_OK:['✅ Loss approved','✅ Perte validée'], nt_STOCK_LOSS_NO:['✖ Loss refused','✖ Perte refusée'], nt_CASH_DIFF:['⚠️ Cash difference','⚠️ Écart de caisse'], nt_CASH_CLOSED:['💵 Cash closed','💵 Caisse clôturée'], nt_BUDGET_80:['📊 Budget almost reached','📊 Budget bientôt atteint'], nt_BUDGET_100:['🔴 Over budget','🔴 Budget dépassé'], nt_EXPENSE_AUTO:['🔁 Automatic expense','🔁 Dépense automatique'], nt_BUS_SHIPPED:['🚌 Parcel left by bus','🚌 Colis parti en bus'], nt_BUS_ARRIVED:['✅ Parcel arrived','✅ Colis arrivé'], nt_REFERRAL:['🎁 Gift code to send','🎁 Code cadeau à envoyer'],
+  st_REFUSED:['REFUSED','REFUSÉ'], st_REPLACED:['REPLACED','REMPLACÉ'],
+  // errors
+  ERR_OPENING:['Only the admin can set the starting stock','Seul l\'admin peut mettre le stock de départ'], ERR_VARIANT_CHILD:['This is already a size/colour','C\'est déjà une taille/couleur'], ERR_VARIANT_EMPTY:['Write at least one size or one colour','Écrivez au moins une taille ou une couleur'], ERR_VARIANT_MAX:['Too many combinations (max {0})','Trop de combinaisons (maximum {0})'], ERR_PHOTO:['This photo cannot be used','Cette photo ne peut pas être utilisée'], ERR_PHOTO_SHARE:['Google Drive refused to share the photo','Google Drive a refusé de partager la photo'], ERR_COUNT_EMPTY:['Write at least one number','Écrivez au moins un nombre'],
+  ERR_PROMO:['This promo code does not exist or is stopped','Ce code promo n\'existe pas ou est arrêté'], ERR_PROMO_SOON:['This code starts on {0}','Ce code commence le {0}'], ERR_PROMO_ENDED:['This code ended on {0}','Ce code est fini depuis le {0}'], ERR_PROMO_USED:['This code has already been used the maximum number of times','Ce code a déjà été utilisé le nombre de fois maximum'], ERR_PROMO_MIN:['This code needs a purchase of at least {0}','Ce code demande un achat d\'au moins {0}'], ERR_PROMO_CLIENT:['This code belongs to {0}','Ce code est réservé à {0}'], ERR_PROMO_CODE:['The code needs at least 3 letters or numbers','Le code doit avoir au moins 3 lettres ou chiffres'], ERR_PROMO_VALUE:['Discount not valid (max 90 %)','Réduction non valable (maximum 90 %)'], ERR_PROMO_END:['Choose an end date that is not past','Choisissez une date de fin qui n\'est pas passée'], ERR_PROMO_EXISTS:['This code already exists','Ce code existe déjà'],
+  ERR_TOWN:['Write the town','Écrivez la ville'], ERR_BUS_COMPANY:['Write the bus company','Écrivez la compagnie de bus'], ERR_SIGN:['Ask the client to sign','Demandez à la cliente de signer'], ERR_CLOSE_OUT:['You cannot take out more than you counted','Vous ne pouvez pas retirer plus que ce que vous avez compté'], ERR_NAME:['Write a name','Écrivez un nom'], ERR_DAY:['The day must be between 1 and 31','Le jour doit être entre 1 et 31'], ERR_PUSH:['Notifications could not be turned on on this phone','Impossible d\'activer les notifications sur ce téléphone'], ERR_PUSH_SEND:['The phone could not be reached ({0})','Le téléphone n\'a pas pu être joint ({0})'], ERR_DUP_ORDER:['Same product already ordered today by this client: {0} ({1})','Même produit déjà commandé aujourd\'hui par cette cliente : {0} ({1})']
+});
+
+// ============================================================ PICTURES
+/** Any photo → small JPEG (phones take 5 MB pictures; we send ~60 KB). */
+function shrinkImg(file, max, q) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { try { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res({ name: String(file.name || 'photo').replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', data: c.toDataURL('image/jpeg', q || .72).split(',')[1] }); } catch (e) { rej(e); } };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('ERR_PHOTO')); };
+    im.src = url;
+  });
+}
+function thumb(p, px) { return p && p.photoUrl ? '<img src="' + esc(p.photoUrl) + '" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()" style="width:' + px + 'px;height:' + px + 'px;object-fit:cover;border-radius:6px;flex-shrink:0;vertical-align:middle;background:#f3f4f6">' : ''; }
+/** Products in an order people can follow: A→Z, sizes right under their product. */
+function prodSort(list) {
+  const by = {}; S.d.products.forEach((p, i) => by[p.id] = { p: p, i: i });
+  const root = p => p.parentId && by[p.parentId] ? by[p.parentId].p : p;
+  return list.slice().sort((a, b) => { const x = root(a), y = root(b); return x.name.localeCompare(y.name) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0) || (a.parentId ? 1 : 0) - (b.parentId ? 1 : 0) || by[a.id].i - by[b.id].i; });
+}
+function outTxt(p) { return p.outIn === '' || p.outIn === undefined ? '' : '<b class="' + (p.outIn <= n0(S.d.settings.leadTime) ? 'bad' : p.outIn <= n0(S.d.settings.leadTime) + n0(S.d.settings.safetyDays) ? 'warn' : '') + '">' + T('outInV', intf(p.outIn)) + '</b><div class="sub">' + fd(p.outOn) + '</div>'; }
+
+// ============================================================ PRODUCT WINDOW: PHOTO + SIZES / COLOURS
+function photoBlock(p, id) {
+  return '<div class="row" style="flex-wrap:nowrap;align-items:flex-start;margin-bottom:10px"><div id="pr_ph">' + (thumb(p, 72) || '<div style="width:72px;height:72px;border:1px dashed #cbd5e1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px">📷</div>') + '</div>' +
+    '<div style="flex:1;min-width:0"><label class="f" style="margin-bottom:4px">' + T(p.photoUrl ? 'photo' : 'addPhoto') + '<input type="file" id="pr_photo" accept="image/*" style="font-size:12px"></label><div class="sub">' + T('photoHelp') + (id && p.photoUrl && !p.parentId ? ' <a href="#" data-act="photoRm" data-id="' + id + '">' + T('rmPhoto') + '</a>' : '') + '</div></div></div>';
+}
+function variantBlock(p, id) {
+  if (p.parentId) { const q = S.d.products.find(x => x.id === p.parentId); return q ? '<p class="sub">' + T('vr_child') + ' <a href="#" data-act="prodEdit" data-id="' + q.id + '"><b>' + esc(q.name) + '</b></a></p>' : ''; }
+  const kids = id ? S.d.products.filter(x => x.parentId === id) : [];
+  return '<details style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px"' + (kids.length ? ' open' : '') + '><summary style="cursor:pointer;font-weight:600">👗 ' + T('vr_title') + (kids.length ? ' · ' + kids.length : '') + '</summary>' +
+    '<p class="sub">' + T('vr_help') + '</p>' + (kids.length ? '<div style="margin-bottom:8px">' + kids.map(k => '<span class="pill" style="margin:0 4px 4px 0;cursor:pointer" data-act="prodEdit" data-id="' + k.id + '">' + esc([k.size, k.color].filter(Boolean).join(' / ')) + ' · ' + intf(k.left) + '</span>').join('') + '</div>' : '') +
+    '<div class="grid g2"><label class="f">' + T('vr_sizes') + '<input id="pr_sizes" placeholder="M, L, XL"></label><label class="f">' + T('vr_colors') + '<input id="pr_colors" placeholder="' + (S.lang === 'fr' ? 'Rouge, Bleu' : 'Red, Blue') + '"></label></div>' +
+    (id ? '<div class="row"><button class="btn sm" data-act="vrAdd" data-id="' + id + '">' + T('vr_add') + '</button>' + (kids.length && p.left > 0 && isAdmin() ? '<button class="btn sm acc" data-act="vrSplit" data-id="' + id + '">📦 ' + T('vr_split') + ' (' + intf(p.left) + ')</button>' : '') + '</div>' : '') + '</details>';
+}
+function splitModal(id) {
+  const p = S.d.products.find(x => x.id === id), kids = S.d.products.filter(x => x.parentId === id && x.active); if (!p || !kids.length || p.left <= 0) return false;
+  modal('📦 ' + T('vr_split') + ' · ' + p.name, '<div class="alert a-blue">' + T('vr_splitHelp', intf(p.left)) + '</div>' + kids.map(k => '<label class="row" style="flex-wrap:nowrap;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f2f4"><span>' + esc([k.size, k.color].filter(Boolean).join(' / ')) + ' <span class="sub">(' + intf(k.left) + ')</span></span><input class="in vsp" data-id="' + k.id + '" inputmode="numeric" style="width:90px;font-size:16px"></label>').join('') +
+    '<p id="vs_left" class="b">' + T('vr_left', intf(p.left)) + '</p><button class="btn pri" data-act="vrSplitGo" data-id="' + id + '">' + T('save') + '</button>');
+  $$('.vsp').forEach(e => e.addEventListener('input', () => { const l = p.left - $$('.vsp').reduce((a, x) => a + n0(x.value), 0), el = $('#vs_left'); el.textContent = T('vr_left', intf(l)); el.className = 'b ' + (l < 0 ? 'bad' : ''); }));
+  return true;
+}
+/** Photo and sizes typed in the product window, after the product itself is saved. */
+async function prodExtras(id) {
+  const f = $('#pr_photo'), sizes = val('pr_sizes'), colors = val('pr_colors'); let photo = null;
+  if (f && f.files && f.files[0]) photo = await shrinkImg(f.files[0], 480, .7);
+  if (photo) await api('savePhoto', { id: id, photo: photo });
+  if (sizes || colors) await api('saveVariants', { id: id, sizes: sizes, colors: colors });
+  return !!(sizes || colors);
+}
+
+// ============================================================ 📋 COUNT · 🗑️ LOSSES
+function cntStore() { if (!S.cnt) { try { S.cnt = JSON.parse(ls.get('km_cnt_' + S.d.user.id) || '{}'); } catch (e) { S.cnt = {}; } } return S.cnt; }
+function stockCount() {
+  const d = S.d, C = cntStore(), P = prodSort(d.products.filter(p => p.active && !p.shell)), name = id => { const p = d.products.find(x => x.id === id); return p ? p.name : id; };
+  let h = '';
+  if (isAdmin()) (d.counts || []).filter(c => c.status === 'PENDING').forEach(c => {
+    const df = (c.items || []).filter(x => x.c !== x.e), miss = df.filter(x => x.c < x.e).reduce((a, x) => a + (x.e - x.c) * n0(x.k), 0);
+    h += card('📋 ' + T('cn_review') + ' · ' + esc(c.byName) + ' <span class="mut sm">' + esc(c.date) + '</span>',
+      (df.length ? table([T('product'), '>' + T('cn_expected'), '>' + T('cn_counted'), '>' + T('cn_diff'), '>' + T('value')], df.map(x => '<tr><td class="b">' + esc(name(x.p)) + '</td><td class="num">' + intf(x.e) + '</td><td class="num">' + intf(x.c) + '</td><td class="num b ' + (x.c < x.e ? 'bad' : 'ok') + '">' + (x.c > x.e ? '+' : '−') + intf(Math.abs(x.c - x.e)) + '</td><td class="num">' + money((x.c - x.e) * n0(x.k)) + '</td></tr>')) : '<div class="alert a-ok">✅ ' + T('cn_same') + '</div>') +
+      '<p class="sub">' + (c.items || []).length + ' ' + T('products').toLowerCase() + (miss ? ' · ' + T('cn_missing') + ' : <b class="bad">' + money(miss) + '</b>' : '') + (c.note ? ' · 📝 ' + esc(c.note) : '') + '</p>' +
+      (miss ? '<label class="row sm" style="margin-bottom:10px;flex-wrap:nowrap"><input type="checkbox" id="cn_l_' + esc(c.id) + '" checked> ' + T('cn_asLoss') + '</label>' : '') +
+      '<div class="row"><button class="btn acc" data-act="cnOk" data-ok="1" data-id="' + esc(c.id) + '">✔ ' + T('cn_ok') + '</button><button class="btn bad" data-act="cnOk" data-id="' + esc(c.id) + '">' + T('cn_no') + '</button></div>');
+  });
+  const n = P.filter(p => C[p.id] !== undefined && C[p.id] !== '').length;
+  h += card('🧮 ' + T('cn_title'), '<div class="alert a-blue">' + T('cn_help') + '</div><input class="in" id="cn_q" placeholder="' + T('cn_search') + '" style="margin-bottom:10px">' +
+    '<div id="cn_rows">' + P.map(p => '<label class="row cnr" data-n="' + esc(bkNorm(p.name)) + '" style="flex-wrap:nowrap;padding:7px 0;border-bottom:1px solid #f1f2f4">' + thumb(p, 40) + '<span style="flex:1;min-width:0">' + (p.parentId ? '↳ ' : '') + esc(p.name) + '</span><input class="in cni" data-id="' + p.id + '" inputmode="numeric" style="width:84px;font-size:17px;text-align:center" value="' + esc(C[p.id] === undefined ? '' : C[p.id]) + '"></label>').join('') + '</div>' +
+    '<label class="f" style="margin-top:12px">' + T('note') + '<input id="cn_note"></label><button class="btn pri" style="width:100%;padding:12px" id="cn_send" data-act="cnSend">' + T('cn_send', n) + '</button>');
+  const past = (d.counts || []).filter(c => c.status !== 'PENDING' || !isAdmin());
+  if (past.length) h += card(T('cn_past'), table([T('date'), T('by'), T('status')].concat(isAdmin() ? ['>' + T('cn_diff'), '>' + T('value')] : []), past.map(c => '<tr><td class="sm">' + esc(c.date) + '</td><td>' + esc(c.byName) + '</td><td>' + pill(c.status) + '</td>' + (isAdmin() ? '<td class="num">' + intf(c.diffQty) + '</td><td class="num">' + money(c.diffValue) + '</td>' : '') + '</tr>')));
+  return h;
+}
+function afterCount() {
+  const C = cntStore();
+  $('#cn_q').oninput = e => { const q = bkNorm(e.target.value); $$('.cnr').forEach(r => r.style.display = !q || r.dataset.n.indexOf(q) >= 0 ? '' : 'none'); };
+  $$('.cni').forEach(i => i.addEventListener('input', () => { C[i.dataset.id] = i.value.trim(); if (!C[i.dataset.id]) delete C[i.dataset.id]; ls.set('km_cnt_' + S.d.user.id, JSON.stringify(C)); $('#cn_send').textContent = T('cn_send', $$('.cni').filter(x => x.value.trim() !== '').length); }));
+}
+function stockLoss() {
+  const d = S.d, fin = d.user.finance, L = d.losses || [], pend = L.filter(x => x.status === 'PENDING');
+  let h = '';
+  if (isAdmin() && pend.length) h += card('🗑️ ' + T('al_lossPend', pend.length), pend.map(x => '<div style="padding:10px 0;border-bottom:1px solid #f1f2f4"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>' + esc(x.productName) + ' ×' + intf(x.qty) + '</b><b class="num bad">' + money(x.amount) + '</b></div><div class="sub">' + T('lr_' + x.reason) + (x.note ? ' · ' + esc(x.note) : '') + ' · ' + esc(x.byName) + ' · ' + fd(x.date) + (x.photoUrl ? ' <a class="wa" target="_blank" href="' + esc(x.photoUrl) + '">📎</a>' : '') + '</div><div class="row" style="margin-top:6px"><button class="btn sm acc" data-act="lsOk" data-ok="1" data-id="' + x.id + '">' + T('ls_ok') + '</button><button class="btn sm bad" data-act="lsOk" data-id="' + x.id + '">' + T('ls_no') + '</button></div></div>').join(''));
+  h += card('🗑️ ' + T('ls_title'), '<div class="grid g3"><label class="f">' + T('product') + '<select id="ls_p">' + opts(prodSort(d.products.filter(p => p.active && !p.shell && p.left > 0)).map(p => ({ v: p.id, l: p.name + ' (' + intf(p.left) + ')' })), '', '—') + '</select></label><label class="f">' + T('qty') + '<input id="ls_q" inputmode="numeric" value="1"></label><label class="f">' + T('ls_reason') + '<select id="ls_r">' + opts(['DAMAGED', 'LOST', 'STOLEN', 'GIFT', 'EXPIRED', 'OTHER'].map(r => ({ v: r, l: T('lr_' + r) }))) + '</select></label></div>' +
+    '<div class="grid g2"><label class="f">' + T('note') + '<input id="ls_n"></label><label class="f">' + T('photo') + ' ' + T('signOpt') + fileInput('ls_ph') + '</label></div><button class="btn pri" data-act="lsSave">' + T('ls_send') + '</button>');
+  const m0 = today().slice(0, 8) + '01', sumM = L.filter(x => x.status === 'APPROVED' && x.date >= m0).reduce((a, x) => a + n0(x.amount), 0);
+  h += card(T('ls_list') + (fin ? ' <span class="mut sm">' + T('thisMonth') + ' : ' + money(sumM) + '</span>' : ''), table([T('date'), T('product'), '>' + T('qty'), T('ls_reason')].concat(fin ? ['>' + T('value')] : []).concat([T('by'), T('status')]), L.map(x => '<tr><td>' + fd(x.date) + '</td><td>' + esc(x.productName) + (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') + '</td><td class="num">' + intf(x.qty) + '</td><td>' + T('lr_' + x.reason) + (x.photoUrl ? ' <a class="wa" target="_blank" href="' + esc(x.photoUrl) + '">📎</a>' : '') + '</td>' + (fin ? '<td class="num">' + money(x.amount) + '</td>' : '') + '<td class="mut">' + esc(x.byName) + '</td><td>' + pill(x.status) + '</td></tr>')));
+  return h;
+}
+
+// ============================================================ 🛒 SALE FORM EXTRAS
+function uid6() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+function zoneOf6(addr) {
+  const a = ' ' + bkNorm(addr) + ' ';
+  return String(S.d.settings.listZones || '').split('\n').map(l => { const i = l.lastIndexOf('='); return i < 1 ? null : { name: l.slice(0, i).trim(), key: bkNorm(l.slice(0, i)), fee: n0(l.slice(i + 1).replace(/[^\d]/g, '')) }; }).filter(z => z && z.key && a.indexOf(' ' + z.key + ' ') >= 0).sort((x, y) => y.key.length - x.key.length)[0] || null;
+}
+/** The quartier in the address sets the fee, unless the seller typed one. */
+function zoneFill() {
+  const f = $('#sl_fee'), box = $('#sl_zone'); if (!f) return;
+  const bus = val('sl_dmode') === 'BUS', z = bus ? null : zoneOf6(val('sl_address'));
+  box.textContent = z ? '📍 ' + T('zoneAuto', z.name) + ' : ' + money(z.fee) : '';
+  if (!S.feeTyped) { f.value = bus ? '' : z ? z.fee : S.d.settings.defaultDeliveryFee; sellTotals(); }
+}
+function cartSum() { return S.cart.reduce((a, it) => { const p = S.d.products.find(x => x.id === it.productId); return a + (p ? (it.price === '' ? floorFor(p) : n0(it.price)) * n0(it.qty) : 0); }, 0); }
+function promoCut(sub) { const c = S.promo; if (!c) return 0; return Math.max(0, Math.min(sub, c.type === 'PCT' ? Math.round(sub * c.amount / 100) : c.amount)); }
+function giftOf(clientId) { return (S.d.promos || []).filter(x => x.clientId === clientId && x.active && x.endDate >= today() && (!n0(x.maxUses) || x.used < n0(x.maxUses))); }
+function giftWA(c, x) { return wa(c.phone, tpl('waReferral', { name: c.name, code: x.code, amount: x.type === 'PCT' ? x.amount + ' %' : money(x.amount), date: fd(x.endDate) }), T('giftSend')); }
+function sellAgain(invId, client, lines) {
+  const miss = []; S.cart = [];
+  lines.forEach(l => { const p = S.d.products.find(x => x.id === l.productId && x.active && !x.shell); if (p) S.cart.push({ productId: p.id, qty: l.qty, price: p.price }); else miss.push(l.productName); });
+  S.sellMode = 'one'; closeModal(); go('sell');
+  const c = client && S.d.clients.find(x => x.id === client.id);
+  if (c) { $('#sl_client').value = c.name + (c.phone ? ' · ' + c.phone : ''); clientPicked(); }
+  else if (client) { $('#sl_client').value = client.name || ''; $('#sl_phone').value = client.phone || ''; }
+  toast(T('againMsg') + (miss.length ? ' ' + T('againMiss', miss.join(', ')) : ''), !!miss.length);
+}
+function ticketHtml(i) {
+  const s = S.d.settings, w = n0(s.receiptWidth) >= 72 ? 80 : 58, L = S.d.lines.filter(l => l.invoiceId === i.id), row = (a, b, st6) => '<div style="display:flex;justify-content:space-between;gap:6px;' + (st6 || '') + '"><span>' + a + '</span><span style="white-space:nowrap">' + b + '</span></div>', hr = '<div style="border-top:1px dashed #000;margin:5px 0"></div>';
+  return '<html><head><meta charset="utf-8"><style>@page{size:' + w + 'mm auto;margin:0}*{box-sizing:border-box}body{margin:0;padding:3mm;width:' + w + 'mm;font:' + (w === 80 ? 13 : 11.5) + 'px/1.35 Arial,sans-serif;color:#000}</style></head><body>' +
+    '<div style="text-align:center"><b style="font-size:1.25em">' + esc(s.storeName) + '</b><br>' + esc(i.id) + '<br>' + fd(i.date) + (String(i.createdAt).slice(11, 16) ? ' ' + esc(String(i.createdAt).slice(11, 16)) : '') + '</div>' + hr + '<div>' + esc(i.clientName) + '<br>' + esc(i.phone) + '</div>' + hr +
+    L.map(l => '<div>' + esc(l.productName) + '</div>' + row(intf(l.qty) + ' × ' + intf(l.unitPrice), money(l.amount))).join('') + (i.feeMode === 'PREPAID' && n0(i.deliveryFee) ? row(T('deliveryFee'), money(i.deliveryFee)) : '') + hr +
+    (n0(i.discount) ? '<div>' + T('discIncl', esc(i.promoCode), money(i.discount)) + '</div>' : '') + row('TOTAL', money(i.total), 'font-weight:700;font-size:1.2em') + row(T('paid'), money(i.paid)) + (i.balance > 0 ? row(T('balance'), money(i.balance), 'font-weight:700') : '') + hr +
+    '<div style="text-align:center">' + T('seller') + ' : ' + esc(i.sellerName) + '<br>' + (S.lang === 'fr' ? 'Merci et à bientôt !' : 'Thank you, see you soon!') + '</div><br></body></html>';
+}
+
+// ============================================================ 🚌 BUS
+function busBtns(i) {
+  const tell = wa(i.phone, tpl('waBus', { name: i.clientName, invoice: i.id, town: i.shipTown || '', company: i.shipCompany || '', ref: i.shipRef || '—', phone: i.shipPhone || '—' }), T('bus_tell'));
+  return i.deliveryStatus === 'ON THE WAY' ? tell + ' <button class="btn sm acc" data-act="busOk" data-id="' + esc(i.id) + '">✅ ' + T('bus_arrived') + '</button>' : '<button class="btn sm pri" data-act="busM" data-id="' + esc(i.id) + '">🚌 ' + T('bus_drop') + '</button>';
+}
+function busCard() {
+  const L = S.d.busOrders || []; if (!L.length) return '';
+  return card('🚌 ' + T('bus_title') + ' <span class="pill p-warn">' + L.length + '</span>', L.map(i => '<div style="padding:10px 0;border-bottom:1px solid #f1f2f4"><div class="row" style="justify-content:space-between"><b>' + esc(i.clientName) + ' → ' + esc(i.shipTown) + '</b>' + pill(i.deliveryStatus) + '</div><div class="sub">' + esc(i.id) + ' · ' + esc(i.items) + ' · ' + esc(i.phone) + (i.shipCompany ? ' · ' + esc(i.shipCompany) : '') + (i.shipRef ? ' · n° ' + esc(i.shipRef) : '') + (i.shippedAt ? ' · ' + esc(i.shippedAt) : '') + '</div>' + (i.balance > 0 ? '<div class="bad sm b">' + T('balance') + ' : ' + money(i.balance) + '</div>' : '') + '<div class="row" style="margin-top:6px">' + busBtns(i) + '</div></div>').join(''));
+}
+function busModal(id) {
+  const i = (S.d.busOrders || []).find(x => x.id === id); if (!i) return;
+  modal('🚌 ' + T('bus_drop') + ' · ' + i.clientName, '<p>' + esc(i.items) + ' → <b>' + esc(i.shipTown) + '</b></p><label class="f">' + T('bus_company') + ' *<input id="bu_c" value="' + esc(i.shipCompany || '') + '"></label><div class="grid g2"><label class="f">' + T('bus_ref') + '<input id="bu_r"></label><label class="f">' + T('bus_phone') + '<input id="bu_t" inputmode="tel"></label></div>' +
+    (i.feeMode === 'PREPAID' ? '<label class="f">' + T('bus_paid') + '<input id="bu_p" inputmode="numeric" value="' + n0(i.deliveryFee) + '"></label>' : '<p class="sub">' + T('bus_collect') + '</p>') + '<button class="btn pri" data-act="busGo" data-id="' + esc(id) + '">' + T('save') + '</button>');
+}
+
+// ============================================================ 🛵 RIDER: ON THE WAY + SIGNATURE
+function onWayWA(r, big) {
+  const p = phoneIntl(r.phone); if (!p) return '';
+  const due = n0(r.toCollect) + n0(r.feeToCollect), txt = tpl('waRider', { name: r.clientName, rider: S.d.user.name, items: r.items, balance: due ? money(due) : (S.lang === 'fr' ? 'rien, tout est payé' : 'nothing, all is paid'), address: r.address || '', invoice: r.invoiceId });
+  return '<a class="btn' + (big ? ' acc' : '') + '" target="_blank" style="text-decoration:none;display:block;text-align:center;padding:' + (big ? 14 : 10) + 'px;' + (big ? 'font-size:16px' : 'color:var(--ok)') + '" href="https://wa.me/' + p + '?text=' + encodeURIComponent(txt) + '">💬 ' + T('onWay') + (big ? ' · ' + esc(r.clientName) : '') + '</a>';
+}
+function onWayModal(ids) {
+  const L = (S.d.rides || []).filter(r => ids.indexOf(r.id) >= 0 && r.status === 'PICKED' && phoneIntl(r.phone)); if (!L.length) return;
+  modal('🛵 ' + T('onWayAsk'), L.map(r => '<div style="margin-bottom:10px">' + onWayWA(r, true) + '</div>').join('') + '<button class="btn" style="width:100%;padding:12px" data-act="closeModal">' + T('onWaySkip') + '</button>');
+}
+function signOn() { return String(S.d.settings.signatureOn).toUpperCase() === 'TRUE'; }
+function signBlock() { return signOn() ? '<div class="f" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b class="sm">✍️ ' + T('sign') + ' <span class="mut">' + (String(S.d.settings.signatureRequired).toUpperCase() === 'TRUE' ? '*' : T('signOpt')) + '</span></b><button class="btn sm" data-act="signClear">' + T('signClear') + '</button></div><canvas id="rd_sign" style="width:100%;height:130px;border:1px dashed #94a3b8;border-radius:10px;background:#fff;touch-action:none;margin-top:6px;display:block"></canvas></div>' : ''; }
+function signInit() {
+  const c = $('#rd_sign'); if (!c) return; const r = c.getBoundingClientRect(); c.width = Math.round(r.width * 1.5) || 480; c.height = Math.round(r.height * 1.5) || 195; S.signed = false;
+  const x = c.getContext('2d'); x.lineWidth = 3.2; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#111827';
+  let on = false; const at = e => { const b = c.getBoundingClientRect(); return [(e.clientX - b.left) * c.width / b.width, (e.clientY - b.top) * c.height / b.height]; };
+  c.onpointerdown = e => { on = true; try { c.setPointerCapture(e.pointerId); } catch (er) { } x.beginPath(); x.moveTo(...at(e)); e.preventDefault(); };
+  c.onpointermove = e => { if (!on) return; x.lineTo(...at(e)); x.stroke(); S.signed = true; };
+  c.onpointerup = c.onpointercancel = () => { on = false; };
+}
+function signData() { const c = $('#rd_sign'); return c && S.signed ? { name: 'signature.png', mime: 'image/png', data: c.toDataURL('image/png').split(',')[1] } : undefined; }
+
+// ============================================================ 💸 EXPENSES PAGE (closing, budgets, monthly, receipts)
+function budgets6() { const o = {}; String(S.d.settings.budgets || '').split('\n').forEach(l => { const i = l.lastIndexOf('='); if (i > 0 && n0(l.slice(i + 1)) > 0) o[l.slice(0, i).trim()] = n0(l.slice(i + 1)); }); return o; }
+function isOne6(e) { return e.kind === 'One-off' || /one-off/i.test(e.type); }
+function budgetUse() { const B = budgets6(), m0 = today().slice(0, 8) + '01', M = S.d.expenses.filter(e => e.date >= m0 && e.date.slice(0, 7) === m0.slice(0, 7)); return Object.keys(B).map(k => ({ k: k, max: B[k], v: M.filter(e => k === 'TOTAL' ? !isOne6(e) : e.type === k).reduce((a, e) => a + n0(e.amount), 0) })).sort((a, b) => b.v / b.max - a.v / a.max); }
+function closingCard() {
+  const d = S.d, fin = d.user.finance, t = today(), L = d.closings || [], td = L.find(c => c.date === t), W = d.drawer;
+  if (!(isAdmin() || fin || d.user.role === 'staff')) return '';
+  let h = '<div class="alert a-blue">' + T('cl_help') + '</div>' + (td ? '<div class="alert a-ok">✅ ' + esc(T('cl_today', td.byName)) + '</div>' : '');
+  if (fin && W) h += '<details style="margin-bottom:10px"><summary style="cursor:pointer">' + T('cl_expected') + ' : <b>' + money(W.expected) + '</b></summary><div class="sub" style="padding:8px 0 0 14px">' + T('cl_start') + ' : ' + money(W.start) + Object.keys(W.by).map(k => '<br>' + T('ck_' + k) + ' : ' + (W.by[k] > 0 ? '+' : '−') + money(Math.abs(W.by[k]))).join('') + '</div></details>';
+  h += '<div class="grid g2"><label class="f">' + T('cl_count') + ' *<input id="co_c" inputmode="numeric" style="font-size:18px"></label><label class="f">' + T('cl_out') + '<input id="co_o" inputmode="numeric" value="' + (td && n0(td.withdrawn) ? n0(td.withdrawn) : '') + '"></label></div><label class="f">' + T('note') + '<input id="co_n"></label><button class="btn pri" data-act="coSave">🔒 ' + T('cl_save') + '</button>';
+  if (L.length) h += '<details style="margin-top:14px"' + (fin ? ' open' : '') + '><summary class="sub b" style="cursor:pointer">' + T('cl_hist') + '</summary>' + table([T('date')].concat(fin ? ['>' + T('cl_diff')] : []).concat(['>' + T('cl_count')], fin ? ['>' + T('cl_expected')] : [], ['>' + T('cl_out')]), L.slice(0, 15).map(c => '<tr><td>' + fd(c.date) + '<div class="sub">' + esc(c.byName) + (c.note ? ' · ' + esc(c.note) : '') + '</div></td>' + (fin ? '<td class="num b ' + (n0(c.diff) < 0 ? 'bad' : n0(c.diff) > 0 ? 'warn' : 'ok') + '">' + (n0(c.diff) ? (n0(c.diff) > 0 ? '+' : '−') + money(Math.abs(c.diff)) : T('cl_perfect')) + '</td>' : '') + '<td class="num b">' + money(c.counted) + '</td>' + (fin ? '<td class="num">' + money(c.expected) + '</td>' : '') + '<td class="num">' + (n0(c.withdrawn) ? money(c.withdrawn) : '') + '</td></tr>')) + '</details>';
+  return card('💵 ' + T('cl_title'), h);
+}
+function budgetCard() {
+  if (!S.d.user.finance) return '';
+  const U = budgetUse();
+  return card('📊 ' + T('bd_title'), U.length ? U.map(b => { const p = b.v / b.max; return '<div style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><span>' + esc(b.k === 'TOTAL' ? T('bd_total') : b.k) + '</span><span class="b ' + (p >= 1 ? 'bad' : p >= .8 ? 'warn' : '') + '">' + money(b.v) + ' / ' + money(b.max) + ' · ' + Math.round(p * 100) + '%</span></div><div class="bar"><div style="width:' + Math.min(100, Math.round(p * 100)) + '%;background:' + (p >= 1 ? 'var(--bad)' : p >= .8 ? '#f59e0b' : 'var(--ok)') + '"></div></div></div>'; }).join('') : '<div class="empty">' + T('bd_none') + '</div>', isAdmin() ? '<button class="btn sm" data-act="bdM">' + T('bd_set') + '</button>' : '');
+}
+function recurCard() {
+  if (!S.d.user.finance) return '';
+  const R = S.d.recurring || [];
+  return card('🔁 ' + T('rc_title'), '<p class="sub" style="margin-top:0">' + T('rc_help') + '</p>' + (R.length ? R.map(x => { const on = String(x.active).toUpperCase() === 'TRUE'; return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f2f4;' + (on ? '' : 'opacity:.5') + '"><span><b>' + esc(x.name) + '</b> <span class="sub">' + esc(x.type) + ' · ' + T('rc_dayN', x.day) + '</span></span><span class="row"><b>' + money(x.amount) + '</b>' + (isAdmin() ? '<button class="btn sm" data-act="rcM" data-id="' + x.id + '">✏️</button>' : '') + '</span></div>'; }).join('') : ''), isAdmin() ? '<button class="btn sm" data-act="rcM" data-id="">' + T('rc_new') + '</button>' : '');
+}
+function recurModal(id) {
+  const x = (S.d.recurring || []).find(r => r.id === id) || { name: '', amount: '', day: 1, active: 'TRUE' };
+  modal('🔁 ' + T('rc_title'), '<label class="f">' + T('rc_name') + '<input id="rc_n" value="' + esc(x.name) + '" placeholder="' + (S.lang === 'fr' ? 'Loyer' : 'Rent') + '"></label><div class="grid g2"><label class="f">' + T('type') + '<select id="rc_t">' + opts(S.d.lists.expenseTypes, x.type) + '</select></label><label class="f">' + T('amount') + '<input id="rc_a" inputmode="numeric" value="' + esc(x.amount) + '"></label></div><div class="grid g2"><label class="f">' + T('rc_day') + '<input id="rc_d" inputmode="numeric" value="' + esc(x.day) + '"></label><label class="f">' + T('method') + '<select id="rc_m">' + opts(S.d.lists.methods, x.method) + '</select></label></div>' +
+    (id ? '<label class="row sm" style="margin-bottom:10px"><input type="checkbox" id="rc_ac"' + (String(x.active).toUpperCase() === 'TRUE' ? ' checked' : '') + '> ' + T('rc_pause') + '</label>' : '<p class="sub">' + T('rc_next') + '</p>') + '<div class="row"><button class="btn pri" data-act="rcSave" data-id="' + esc(id) + '">' + T('save') + '</button>' + (id ? '<button class="btn bad" data-act="rcDel" data-id="' + esc(id) + '">' + T('of_del') + '</button>' : '') + '</div>');
+}
+
+// ============================================================ 👥 MERGE · HISTORY · PROMOS · BEST TIMES
+async function mergeModal() {
+  modal('👥 ' + T('mg_title'), '<div class="loading">' + T('loading') + '</div>', true);
+  try {
+    const G = S.mg = await api('dupClients');
+    $('#mbody').innerHTML = G.length ? '<div class="alert a-blue">' + T('mg_help') + '</div>' + G.map((g, k) => '<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px"><span class="pill p-warn">' + T('mg_' + g.why) + '</span>' + g.clients.map(c => '<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid #f1f2f4;margin-top:6px"><span><b>' + esc(c.name) + '</b><div class="sub">' + esc([c.phone, c.phone2].filter(Boolean).join(' / ')) + ' · ' + c.orders + ' ' + T('orders').toLowerCase() + ' · ' + money(c.spent) + (c.ownerName ? ' · ' + esc(c.ownerName) : '') + '</div></span><button class="btn sm acc" data-act="mgKeep" data-k="' + k + '" data-id="' + c.id + '">' + T('mg_keep') + '</button></div>').join('') + '</div>').join('') : '<div class="alert a-ok">✅ ' + T('mg_none') + '</div>';
+  } catch (e) { $('#mbody').innerHTML = '<div class="alert a-bad">' + esc(errMsg(e)) + '</div>'; }
+}
+async function historyModal(id) {
+  modal('📖 ' + T('hi_title'), '<div class="loading">' + T('loading') + '</div>', true);
+  try {
+    const r = await api('clientHistory', { id: id }), ic = { NEW: '👤', SALE: '🛒', VOID: '✖', DELIVERED: '✅', PAY: '💵', REFUND: '↩️', FAILED: '⛔', CALL: '📞' };
+    let day = '';
+    $('#mtitle').textContent = '📖 ' + r.name;
+    $('#mbody').innerHTML = '<div class="grid g4" style="margin-bottom:12px">' + kpi(T('orders'), r.orders, r.voided ? T('hk_VOID') + ' : ' + r.voided : '') + kpi(T('spent'), money(r.spent)) + kpi(T('owed'), money(r.owes), '', r.owes ? 'bad' : '') + kpi(T('segment'), pill(r.segment)) + '</div>' +
+      '<p class="sub">' + esc([r.phone, r.phone2].filter(Boolean).join(' / ')) + (r.address ? ' · 📍 ' + esc(r.address) : '') + (r.createdAt ? ' · ' + T('hi_since', fd(r.createdAt)) : '') + (r.ownerName ? ' · ' + T('owner') + ' : ' + esc(r.ownerName) : '') + '</p>' +
+      (r.favorites.length ? '<p>⭐ ' + T('hi_fav') + ' : ' + r.favorites.map(f => esc(f.k) + ' ×' + f.v).join(', ') + '</p>' : '') + (r.referredBy ? '<p>🎁 ' + esc(T('hi_ref', r.referredBy)) + '</p>' : '') + (r.referred.length ? '<p>🎁 ' + esc(T('hi_refd', r.referred.join(', '))) + '</p>' : '') + (r.note ? '<p>📝 ' + esc(r.note) + '</p>' : '') +
+      r.events.map(e => { const dd = e.at.slice(0, 10), head = dd !== day ? '<div class="sub b" style="margin:12px 0 4px">' + fd(dd) + '</div>' : ''; day = dd; const open = e.ref && S.d.invoices.some(i => i.id === e.ref); return head + '<div class="row' + (open ? ' click' : '') + '"' + (open ? ' data-act="inv" data-id="' + esc(e.ref) + '"' : '') + ' style="flex-wrap:nowrap;align-items:flex-start;padding:6px 0;border-bottom:1px solid #f1f2f4;' + (open ? 'cursor:pointer' : '') + '"><span style="font-size:18px">' + (ic[e.k] || '•') + '</span><span style="flex:1;min-width:0"><b>' + T('hk_' + e.k) + '</b>' + (e.ref ? ' <span class="mut sm">' + esc(e.ref) + '</span>' : '') + '<div class="sub">' + esc([e.at.slice(11, 16), e.text, e.by].filter(Boolean).join(' · ')) + '</div></span>' + (e.amount !== undefined ? '<b class="num ' + (e.amount < 0 ? 'bad' : '') + '">' + money(e.amount) + '</b>' : '') + '</div>'; }).join('');
+  } catch (e) { $('#mbody').innerHTML = '<div class="alert a-bad">' + esc(errMsg(e)) + '</div>'; }
+}
+function promoCard() {
+  const L = S.d.promos || [], t = today(), adm = isAdmin();
+  return card('🏷️ ' + T('pm_title'), L.length ? L.map(x => { const live = x.active && x.endDate >= t && (!n0(x.maxUses) || x.used < n0(x.maxUses)); return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f2f4;' + (live ? '' : 'opacity:.5') + '"><span><b style="letter-spacing:.04em">' + esc(x.code) + '</b> <span class="pill ' + (live ? 'p-ok' : '') + '">−' + (x.type === 'PCT' ? x.amount + ' %' : money(x.amount)) + '</span><div class="sub">' + T('until', fd(x.endDate)) + ' · ' + T('pm_used').toLowerCase() + ' ' + x.used + (n0(x.maxUses) ? '/' + n0(x.maxUses) : '') + (n0(x.minTotal) ? ' · min ' + money(x.minTotal) : '') + (x.clientName ? ' · ' + esc(T('pm_for', x.clientName)) : '') + '</div></span>' + (adm && x.endDate >= t ? '<button class="btn sm" data-act="pmTog" data-id="' + x.id + '">' + T(x.active ? 'pm_stop' : 'pm_go') + '</button>' : '') + '</div>'; }).join('') : '<div class="empty">' + T('pm_none') + '</div>', adm ? '<button class="btn sm" data-act="pmNew">' + T('pm_new') + '</button>' : '');
+}
+async function bestTimesInto(id, from, to) {
+  const el = document.getElementById(id); if (!el) return;
+  try {
+    const r = await api('bestTimes', { from: from, to: to }), D = T('bt_days').split(','), hrs = r.hours.map((v, h) => v ? h : -1).filter(h => h >= 0), h0 = Math.min(8, ...hrs), h1 = Math.max(20, ...hrs), mx = Math.max(1, ...r.grid.map(g => Math.max(...g)));
+    let bd = 0, bh = 0; r.days.forEach((v, i) => { if (v > r.days[bd]) bd = i; }); r.hours.forEach((v, i) => { if (v > r.hours[bh]) bh = i; });
+    if (!document.getElementById(id)) return;
+    el.innerHTML = card('🕐 ' + T('bt_title'), !r.n ? '<div class="empty">' + T('none') + '</div>' : '<p style="margin-top:0">' + (r.n < 30 ? '<span class="mut">' + T('bt_few', r.n) + '</span> ' : '') + '<b>' + T('bt_best', D[bd], bh) + '</b></p><div class="tw"><table style="font-size:11px"><thead><tr><th></th>' + Array.from({ length: h1 - h0 + 1 }, (_, k) => '<th style="padding:3px;text-align:center">' + (h0 + k) + '</th>').join('') + '<th class="num">' + T('orders') + '</th>' + (r.money ? '<th class="num">' + T('revenue') + '</th>' : '') + '</tr></thead><tbody>' +
+      D.map((d, i) => '<tr><td class="b" style="padding:3px 6px 3px 0">' + d + '</td>' + Array.from({ length: h1 - h0 + 1 }, (_, k) => { const v = r.grid[i][h0 + k]; return '<td style="padding:1px"><div title="' + v + '" style="height:22px;min-width:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;background:' + (v ? 'rgba(180,83,9,' + (0.15 + 0.85 * v / mx).toFixed(2) + ')' : '#f3f4f6') + ';color:' + (v / mx > .5 ? '#fff' : '#7c2d12') + '">' + (v || '') + '</div></td>'; }).join('') + '<td class="num b">' + r.days[i] + '</td>' + (r.money ? '<td class="num">' + money(r.money[i]) + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>');
+  } catch (e) { el.innerHTML = ''; }
+}
+
+// ============================================================ 📴 OFFLINE SALES
+function isNet(e) { return /OFFLINE|NO_SERVER|BAD_SERVER|Failed to fetch|Load failed|NetworkError|HTTP 0|HTTP 5\d\d|connection failure/i.test(String((e && e.message) || e)); }
+function oqKey() { return 'km_oq_' + S.d.user.id; }
+function oqGet() { try { return S.d ? JSON.parse(ls.get(oqKey()) || '[]') : []; } catch (e) { return []; } }
+function oqSet(q) { localStorage.setItem(oqKey(), JSON.stringify(q)); }
+function oqAdd(p, label, total) {
+  const c = Object.assign({}, p, { offlineAt: localNow() }); delete c._boot;
+  const q = oqGet().filter(x => x.p.clientRef !== c.clientRef); q.push({ p: c, label: label, total: total, err: '' });
+  try { oqSet(q); } catch (e) { delete c.proof; oqSet(q); } // phone memory full: keep the sale, drop the picture
+  p.items.forEach(it => { if (p.stockSource === 'AGENT') { const r = (S.d.myStock || []).find(x => x.productId === it.productId); if (r) r.available -= n0(it.qty); } else { const x = S.d.products.find(z => z.id === it.productId); if (x) x.left = n0(x.left) - n0(it.qty); } });
+  bootKeep(S.d);
+}
+let OQ_BUSY = false;
+async function oqSync(manual) {
+  if (OQ_BUSY || !S.token || !S.d || S.offline) return; let q = oqGet().filter(x => !x.err); if (!q.length) return;
+  OQ_BUSY = true; let sent = 0;
+  try {
+    for (const it of q) {
+      try { await api('sale', Object.assign({}, it.p), true); oqSet(oqGet().filter(x => x.p.clientRef !== it.p.clientRef)); sent++; }
+      catch (e) { if (isNet(e) || !S.token) { if (manual) toast(T('of_noNet'), true); break; } const all = oqGet(); all.forEach(x => { if (x.p.clientRef === it.p.clientRef) x.err = String(e.message || e); }); oqSet(all); }
+    }
+  } finally { OQ_BUSY = false; }
+  if (!S.d) return;
+  if (sent) toast('✅ ' + T('of_sent', sent));
+  const typing = S.page === 'sell' && (S.cart.some(i => i.productId) || (S.bk || []).some(r => r.client || r.phone));
+  if (sent && !typing && $('#modal').classList.contains('hidden')) await reload(); else oqDraw();
+}
+function oqBar() {
+  if (!S.d) return ''; const q = oqGet(); if (!q.length) return '';
+  return '<div class="card" style="border-left:5px solid #f59e0b;padding:12px"><div class="row" style="justify-content:space-between"><b>📴 ' + T('of_wait', q.length) + '</b>' + (S.offline || !q.some(x => !x.err) ? '' : '<button class="btn sm" data-act="oqGo">' + T('of_sync') + '</button>') + '</div>' +
+    q.map(x => '<div style="padding:8px 0;border-top:1px solid #f1f2f4;margin-top:6px">' + esc(x.label) + ' · <b>' + money(x.total) + '</b> <span class="sub">' + esc(String(x.p.offlineAt).replace('T', ' ')) + '</span>' + (x.err ? '<div class="bad sm">⚠️ ' + T('of_refused') + ' ' + esc(errMsg(new Error(x.err))) + '</div><div class="row" style="margin-top:4px">' + (/^ERR_DUP_ORDER/.test(x.err) ? '<button class="btn sm acc" data-act="oqDup" data-r="' + esc(x.p.clientRef) + '">' + T('dupAnyway') + '</button>' : '<button class="btn sm" data-act="oqFix" data-r="' + esc(x.p.clientRef) + '">' + T('of_fix') + '</button>') + '<button class="btn sm bad" data-act="oqDel" data-r="' + esc(x.p.clientRef) + '">' + T('of_del') + '</button></div>' : '') + '</div>').join('') + '</div>';
+}
+function oqDraw() { const b = document.getElementById('oq_box'); if (b) b.innerHTML = oqBar(); }
+/** Just enough on the phone to open the sale form without internet (installed app only). Erased at logout. */
+function bootKeep(b) {
+  if (!window.KM_CONFIG || !b || !b.user) return;
+  if ((b.user.pages || []).indexOf('sell') < 0) return;
+  const o = {}; ['version', 'today', 'user', 'settings', 'lists', 'ridersLite', 'myStock', 'myAssignments', 'officeRates', 'rolePages', 'alwaysPages', 'pagesAll', 'products', 'myFloat'].forEach(k => { if (b[k] !== undefined) o[k] = b[k]; });
+  o.users = (b.users || []).map(u => ({ id: u.id, name: u.name, role: u.role, active: u.active }));
+  o.clients = (b.clients || []).map(c => ({ id: c.id, name: c.name, phone: c.phone, phone2: c.phone2, address: c.address, source: c.source, segment: c.segment, orders: c.orders, owes: c.owes }));
+  o.promos = b.promos || []; o.savedAt = S.offline ? b.savedAt : localNow();
+  ['invoices', 'lines', 'payments', 'followups', 'notifications', 'notificationsMine', 'bonus', 'expenses', 'stockMoves', 'deliveries', 'pendingOrders', 'debts', 'prospects', 'prospectActs', 'sellerRides', 'myPoints', 'busOrders'].forEach(k => o[k] = []);
+  try { localStorage.setItem('km_off', JSON.stringify(o)); } catch (e) { ls.del('km_off'); }
+}
+function startOffline() {
+  let o = null; try { o = JSON.parse(ls.get('km_off') || 'null'); } catch (e) { }
+  if (o && daysBetween(String(o.savedAt).slice(0, 10), localNow().slice(0, 10)) <= 3) {
+    o.today = localNow().slice(0, 10); o.user = Object.assign({}, o.user, { pages: ['home', 'sell'], mustChange: false });
+    S.d = o; S.offline = true; S.lang = ls.get('km_lang') || o.user.lang || S.lang; S.sellMode = 'one'; renderShell(); go('sell'); return;
+  }
+  $('#app').innerHTML = '<div style="flex:1"><div class="login" style="text-align:center"><div style="font-size:40px">📴</div><h1>' + T('of_noNet') + '</h1><p></p><button class="btn pri" style="padding:12px 20px" data-act="offRetry">' + T('of_retry') + '</button></div></div>';
+}
+async function backOnline() {
+  if (!S.token) return;
+  if (S.offline || !S.d) { try { const b = await api('boot'); S.d = b; S.offline = false; renderShell(); go(S.page === 'sell' && S.cart.some(i => i.productId) ? 'home' : S.page || 'home'); } catch (e) { return; } }
+  oqSync();
+}
+window.addEventListener('online', () => setTimeout(backOnline, 800));
+setInterval(() => { if (S.token && navigator.onLine !== false && !document.hidden) { if (S.offline) backOnline(); else if (S.d && oqGet().some(x => !x.err)) oqSync(); } }, 25000);
+
+// ============================================================ 🔔 PHONE NOTIFICATIONS
+const PSH = { sub: null, ready: false };
+function pushCan() { return !!window.KM_CONFIG && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function b64u8(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); const r = atob(s + '='.repeat((4 - s.length % 4) % 4)); return Uint8Array.from(r, c => c.charCodeAt(0)); }
+async function pushGet() { if (!pushCan()) return null; const reg = await navigator.serviceWorker.ready; PSH.sub = await reg.pushManager.getSubscription(); PSH.ready = true; return PSH.sub; }
+async function pushEnable() {
+  if (await Notification.requestPermission() !== 'granted') throw new Error(T('ps_denied'));
+  const key = await api('pushKey', {}, true), reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey) { const a = new Uint8Array(sub.options.applicationServerKey), k = b64u8(key); if (a.length !== k.length || a.some((x, i) => x !== k[i])) { await sub.unsubscribe(); sub = null; } }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u8(key) });
+  await api('pushSub', { endpoint: sub.endpoint, device: /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'PC' }, true);
+  PSH.sub = sub;
+}
+/** The phone rings for the person who is logged in on it, even if several people share it. */
+async function pushFollow() { try { if (pushCan() && Notification.permission === 'granted') { const s = await pushGet(); if (s) await api('pushSub', { endpoint: s.endpoint }, true); } } catch (e) { } }
+function pushCard() {
+  const box = b => card('📲 ' + T('ps_title'), '<p class="sub" style="margin-top:0">' + T('ps_help') + '</p>' + b);
+  if (!window.KM_CONFIG) return box('<div class="alert a-warn">' + T('ps_web') + '</div>');
+  if (!pushCan()) return /iphone|ipad/i.test(navigator.userAgent) ? box('<div class="alert a-warn">' + T('ps_ios') + '</div>') : '';
+  if (Notification.permission === 'denied') return box('<div class="alert a-bad">' + T('ps_denied') + '</div>');
+  if (PSH.sub && Notification.permission === 'granted') return box('<div class="row"><span class="pill p-ok">✅ ' + T('ps_isOn') + '</span><button class="btn sm" data-act="psTest">' + T('ps_test') + '</button><button class="btn sm" data-act="psOff">' + T('ps_off') + '</button></div>');
+  return box('<button class="btn acc" style="padding:11px 18px" data-act="psOn">🔔 ' + T('ps_on') + '</button>');
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.km === 'nf' && S.d && !S.offline && $('#modal').classList.contains('hidden')) reload('notifications').catch(() => { }); });
+
+// ============================================================ ACTIONS
+Object.assign(ACT, {
+  photoRm: el => busy(el, async () => { await api('savePhoto', { id: el.dataset.id, remove: true }); await reload(); productModal(el.dataset.id); }),
+  vrAdd: el => busy(el, async () => { const r = await api('saveVariants', { id: el.dataset.id, sizes: val('pr_sizes'), colors: val('pr_colors') }); toast(T('vr_added', r.added)); await reload(); if (!isAdmin() || !splitModal(el.dataset.id)) productModal(el.dataset.id); }),
+  vrSplit: el => splitModal(el.dataset.id),
+  vrSplitGo: el => busy(el, async () => { const r = await api('splitStock', { id: el.dataset.id, rows: $$('.vsp').map(x => ({ productId: x.dataset.id, qty: x.value })) }); closeModal(); toast(T('vr_moved', r.moved)); await reload(); }),
+  cnSend: el => busy(el, async () => { await api('countSave', { items: $$('.cni').map(x => ({ productId: x.dataset.id, counted: x.value.trim() })), note: val('cn_note') }); S.cnt = {}; ls.del('km_cnt_' + S.d.user.id); toast('✅ ' + T('cn_sent')); await reload(); }),
+  cnOk: el => busy(el, async () => { const c = document.getElementById('cn_l_' + el.dataset.id); const r = await api('countDecide', { id: el.dataset.id, ok: !!el.dataset.ok, asLoss: c ? c.checked : true }); toast(el.dataset.ok ? T('cn_done', r.corrected) : T('saved')); await reload(); }),
+  lsSave: el => busy(el, async () => { const proof = await readFile('ls_ph'); const r = await api('lossAdd', { productId: val('ls_p'), qty: val('ls_q'), reason: val('ls_r'), note: val('ls_n'), proof: proof }); toast(r.status === 'PENDING' ? T('ls_wait') : T('saved')); await reload(); }),
+  lsOk: el => busy(el, async () => { await api('lossDecide', { id: el.dataset.id, ok: !!el.dataset.ok }); toast(T('saved')); await reload(); }),
+  promoGo: el => busy(el, async () => { const c = findClientFromInput(); S.promo = null; sellTotals(); try { S.promo = await api('promoTry', { code: val('sl_promo'), total: cartSum(), clientId: c ? c.id : S.dupClientId, phone: val('sl_phone'), clientName: c ? '' : val('sl_client').split(' · ')[0] }); } finally { sellTotals(); } }),
+  promoX: () => { S.promo = null; $('#sl_promo').value = ''; sellTotals(); },
+  promoUse: el => { $('#sl_promo').value = el.dataset.c; ACT.promoGo($('#sl_promoBtn')); },
+  sellAgain: el => { const i = S.d.invoices.find(x => x.id === el.dataset.id); sellAgain(i.id, { id: i.clientId, name: i.clientName, phone: i.phone }, S.d.lines.filter(l => l.invoiceId === i.id)); },
+  ticket: el => { const i = S.d.invoices.find(x => x.id === el.dataset.id); modal('🧾 ' + T('ticket'), '<iframe id="pf" style="width:100%;height:56vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe><button class="btn pri" style="margin-top:10px" data-act="doPrint">🖨️ ' + T('print') + '</button>'); $('#pf').srcdoc = ticketHtml(i); },
+  busM: el => busModal(el.dataset.id),
+  busGo: el => busy(el, async () => { const id = el.dataset.id; await api('busShip', { id: id, company: val('bu_c'), ref: val('bu_r'), phone: val('bu_t'), paid: $('#bu_p') ? val('bu_p') : undefined }); closeModal(); toast(T('saved')); await reload(); const i = (S.d.busOrders || []).find(x => x.id === id); if (i) modal('🚌 ' + T('bus_tell') + ' ?', '<div class="row">' + busBtns(i).split(' <button')[0] + '<button class="btn" data-act="closeModal">' + T('onWaySkip') + '</button></div>'); }),
+  busOk: el => { if (!confirm(T('bus_arrived') + ' ?')) return; busy(el, async () => { await api('busArrived', { id: el.dataset.id }); closeModal(); toast(T('deliveredOk')); await reload(); }); },
+  signClear: () => signInit(),
+  coSave: el => { if (val('co_c') === '') return toast(T('ERR_AMOUNT'), true); busy(el, async () => { const r = await api('closingSave', { counted: val('co_c'), withdrawn: val('co_o'), note: val('co_n') }); toast(r.diff === undefined ? T('cl_done') : T('cl_diff') + ' : ' + (r.diff ? money(r.diff) : T('cl_perfect')), !!r.diff); await reload(); }); },
+  rcM: el => recurModal(el.dataset.id),
+  rcSave: el => busy(el, async () => { await api('recurSave', { id: el.dataset.id, name: val('rc_n'), type: val('rc_t'), amount: val('rc_a'), day: val('rc_d'), method: val('rc_m'), active: $('#rc_ac') ? val('rc_ac') : undefined }); closeModal(); toast(T('saved')); await reload(); }),
+  rcDel: el => { if (!confirm(T('rc_del'))) return; busy(el, async () => { await api('recurDelete', { id: el.dataset.id }); closeModal(); await reload(); }); },
+  bdM: () => { const B = budgets6(); modal('📊 ' + T('bd_set'), '<p class="sub" style="margin-top:0">' + T('bd_help') + '</p>' + ['TOTAL'].concat(S.d.lists.expenseTypes.filter(x => !/one-off/i.test(x))).map(k => '<label class="row" style="flex-wrap:nowrap;justify-content:space-between;padding:5px 0"><span>' + esc(k === 'TOTAL' ? T('bd_total') : k) + '</span><input class="in bdi" data-k="' + esc(k) + '" inputmode="numeric" style="width:130px" value="' + (B[k] || '') + '"></label>').join('') + '<button class="btn pri" style="margin-top:10px" data-act="bdSave">' + T('save') + '</button>'); },
+  bdSave: el => busy(el, async () => { const b = {}; $$('.bdi').forEach(x => b[x.dataset.k] = x.value); await api('budgetSave', { budgets: b }); closeModal(); toast(T('saved')); await reload(); }),
+  mgFind: () => mergeModal(),
+  mgKeep: el => { const g = S.mg[+el.dataset.k], k = g.clients.find(c => c.id === el.dataset.id); if (!confirm(T('mg_q', k.name + ' · ' + k.phone))) return; busy(el, async () => { for (const c of g.clients) if (c.id !== k.id) await api('mergeClients', { keepId: k.id, dropId: c.id }); toast(T('mg_done')); await reload(); mergeModal(); }); },
+  hist: el => historyModal(el.dataset.id),
+  pmNew: () => modal('🏷️ ' + T('pm_title'), '<label class="f">' + T('pm_code') + '<input id="pm_c" placeholder="NOEL10" style="text-transform:uppercase"></label><div class="grid g2"><label class="f">' + T('pm_type') + '<select id="pm_t">' + opts([{ v: 'PCT', l: T('pm_PCT') }, { v: 'AMT', l: T('pm_AMT') }]) + '</select></label><label class="f">' + T('pm_value') + '<input id="pm_v" inputmode="numeric"></label></div><div class="grid g2"><label class="f">' + T('pm_start') + '<input type="date" id="pm_s" value="' + today() + '"></label><label class="f">' + T('pm_end') + ' *<input type="date" id="pm_e"></label></div><div class="grid g2"><label class="f">' + T('pm_max') + '<input id="pm_x" inputmode="numeric"></label><label class="f">' + T('pm_min') + '<input id="pm_m" inputmode="numeric"></label></div><button class="btn pri" data-act="pmSave">' + T('save') + '</button>'),
+  pmSave: el => busy(el, async () => { const p = { code: val('pm_c'), type: val('pm_t'), amount: val('pm_v'), startDate: val('pm_s'), endDate: val('pm_e'), maxUses: val('pm_x'), minTotal: val('pm_m') }; try { await api('promoSave', p); } catch (e) { const m = String(e.message).split('|'); if (m[0] !== 'ERR_PROMO_LOSS' || !confirm(T('pm_lossQ', m[1]))) { if (m[0] === 'ERR_PROMO_LOSS') return; throw e; } p.lossOk = true; await api('promoSave', p); } closeModal(); toast(T('saved')); await reload(); }),
+  pmTog: el => busy(el, async () => { await api('promoToggle', { id: el.dataset.id }); await reload(); }),
+  oqGo: el => busy(el, () => oqSync(true)),
+  oqDel: el => { if (!confirm(T('of_delQ'))) return; oqSet(oqGet().filter(x => x.p.clientRef !== el.dataset.r)); oqDraw(); },
+  oqDup: el => busy(el, async () => { const q = oqGet(); q.forEach(x => { if (x.p.clientRef === el.dataset.r) { x.err = ''; x.p.dupOk = true; } }); oqSet(q); await oqSync(true); }),
+  oqFix: el => { const x = oqGet().find(z => z.p.clientRef === el.dataset.r); if (!x) return; oqSet(oqGet().filter(z => z !== x && z.p.clientRef !== el.dataset.r)); const p = x.p; S.cart = p.items.map(i => ({ productId: i.productId, qty: i.qty, price: i.price })); S.sellMode = 'one'; go('sell'); const c = p.clientId && S.d.clients.find(z => z.id === p.clientId); if (c) { $('#sl_client').value = c.name + (c.phone ? ' · ' + c.phone : ''); clientPicked(); } else $('#sl_client').value = p.clientName || ''; $('#sl_phone').value = p.phone || ''; $('#sl_address').value = p.address || ''; $('#sl_note').value = p.note || ''; if (p.promoCode) $('#sl_promo').value = p.promoCode; toast(errMsg(new Error(x.err)), true); },
+  offRetry: el => busy(el, async () => { await backOnline(); if (!S.d) toast(T('of_noNet'), true); }),
+  psOn: el => busy(el, async () => { await pushEnable(); toast('🔔 ' + T('ps_isOn')); go('notifications'); }),
+  psOff: el => busy(el, async () => { const s = await pushGet(); if (s) { await api('pushUnsub', { endpoint: s.endpoint }, true); await s.unsubscribe(); } PSH.sub = null; go('notifications'); }),
+  psTest: el => busy(el, async () => { const s = await pushGet(); await api('pushSub', { endpoint: s.endpoint }, true); await api('pushTest', { endpoint: s.endpoint }, true); toast(T('ps_tested')); })
+});
+
 document.addEventListener('click', e => {
   if (e.target.closest('a[href]:not([href="#"])')) return;
   const el = e.target.closest('[data-act]');

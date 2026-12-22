@@ -13,18 +13,21 @@
   var url = valid(cfg.apiUrl) ? cfg.apiUrl.trim() : (valid(stored) ? stored : '');
   var resolveReady, ready = new Promise(function (r) { resolveReady = r; });
   if (url) resolveReady(url);
+  // the notification worker (sw.js) needs the link too: it cannot read localStorage
+  ready.then(function (u) { try { if (window.caches) caches.open('km-cfg').then(function (c) { c.put('api-url', new Response(u)); }); } catch (e) { } });
 
   function post(fn, args) {
     return ready.then(function (u) {
-      return fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) });
+      var ctl = window.AbortController ? new AbortController() : null, tm = ctl && setTimeout(function () { ctl.abort(); }, 75000); // very weak network: stop waiting
+      return fetch(u, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }), signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.ok ? r.text().then(function (t) { clearTimeout(tm); return { ok: true, t: t }; }) : r; });
     }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.text();
+      return r.t;
     }).then(function (t) {
       var j; try { j = JSON.parse(t); } catch (e) { throw new Error(navigator.onLine ? 'BAD_SERVER' : 'OFFLINE'); }
       if (j.err) throw new Error(j.err);
       return j.res;
-    }, function (e) { throw new Error(navigator.onLine ? (e.message === 'Failed to fetch' ? 'NO_SERVER' : e.message) : 'OFFLINE'); });
+    }, function (e) { throw new Error(navigator.onLine ? (e.message === 'Failed to fetch' || e.name === 'AbortError' || e.name === 'TypeError' ? 'NO_SERVER' : e.message) : 'OFFLINE'); });
   }
   function runner(ok, fail) {
     return new Proxy({}, {
